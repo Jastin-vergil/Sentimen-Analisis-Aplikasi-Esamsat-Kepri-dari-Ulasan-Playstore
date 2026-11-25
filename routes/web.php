@@ -1,15 +1,19 @@
 <?php
+
 use App\Http\Controllers\{AuthController, DashboardController, UserController, ReviewController};
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('dashboard'));
-Route::get('/login', [AuthController::class, 'form'])->name('login')->middleware('guest');
-Route::post('/login', [AuthController::class, 'login'])->middleware('guest');
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/login', [UserController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [UserController::class, 'login']);
+Route::post('/logout', [UserController::class, 'logout'])->name('logout');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/analisis', [ReviewController::class, 'index'])->name('analysis');
+    Route::get('/dashboard/unduh', [DashboardController::class, 'export'])->name('dashboard.export');
+    Route::get('/ulasan', [ReviewController::class, 'list_ulasan'])->name('reviews');
+    Route::get('/analisis', [ReviewController::class, 'analisis_ulasan'])->name('analysis');
+    Route::post('/analisis/csv', [ReviewController::class, 'uploadCsv'])->name('analysis.csv');
     Route::post('/analisis', [ReviewController::class, 'store'])->name('analysis.store');
     Route::get('/analisis/{review}/status', [ReviewController::class, 'status'])->name('analysis.status');
     Route::resource('pengguna', UserController::class)->except(['show'])->parameters(['pengguna' => 'user']);
