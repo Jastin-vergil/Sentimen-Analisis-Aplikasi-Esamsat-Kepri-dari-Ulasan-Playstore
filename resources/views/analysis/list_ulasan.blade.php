@@ -14,7 +14,7 @@
         </div>
 
         <details class="relative">
-            <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-[#8fb8e8] px-5 py-2 text-xs hover:brightness-110">
+            <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-[#8fb8e8] px-5 py-2 text-l hover:brightness-110">
                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4L3 5z" /></svg>
                 Filter{{ request('label') ? ': ' . ucfirst(request('label')) : '' }}
             </summary>
@@ -39,13 +39,13 @@
             @endphp
             <article class="rounded-2xl bg-[#8fb8e8] px-4 py-3">
                 <div class="flex items-start justify-between gap-3">
-                    <div class="text-[10px] text-slate-700">
+                    <div class="text-[12px] text-slate-700">
                         {{ ($r->reviewed_at ?? $r->created_at)->translatedFormat('d M Y') }}
                         @if ($r->username)<span class="opacity-80"> · {{ $r->username }}</span>@endif
                     </div>
-                    <span class="rounded-full border px-3 py-0.5 text-[9px] font-semibold uppercase text-slate-900 {{ $badge }}">{{ $r->label }}</span>
+                    <span class="rounded-full border px-3 py-0.5 text-[12px] font-semibold uppercase text-slate-900 {{ $badge }}">{{ $r->label }}</span>
                 </div>
-                <p class="mt-1 text-xs text-slate-900">{{ $r->text }}</p>
+                <p class="mt-1 text-l text-slate-900">{{ $r->text }}</p>
             </article>
         @empty
             <div class="rounded-2xl bg-[#8fb8e8] py-12 text-center text-sm">
