@@ -19,13 +19,32 @@ public function store(Request $request)
         'model' => 'required|in:' . implode(',', array_keys(self::MODELS)),
     ]);
 
-    $review = Review::create(['user_id' => $request->user()->id] + $d);
+    $res = \Illuminate\Support\Facades\Http::timeout(15)
+        ->post('http://127.0.0.1:8001/predict', ['text' => $d['text']]);
+
+    if ($res->failed()) {
+        return response()->json(['message' => 'API Python gagal merespons'], 502);
+    }
+
+    $pred = $res->json();
+    $label = isset($pred['label']) ? strtolower(trim((string) $pred['label'])) : null;
+    $conf = isset($pred['confidence']) && is_numeric($pred['confidence'])
+        ? (float) $pred['confidence']
+        : null;
+
+    $review = Review::create([
+        'user_id'    => $request->user()->id,
+        'text'       => $d['text'],
+        'model'      => $d['model'],
+        'label'      => $label,
+        'confidence' => $conf,
+        'status'     => 'done',
+    ]);
 
     return response()->json(['id' => $review->id]);
 }
 
-// FR-02: unggah CSV. Kolom yang dikenali (tidak peka huruf besar/kecil):
-// ulasan|text|content, username|userName, rating|score, tanggal|at
+// FR-02: unggah CSV:
 public function uploadCsv(Request $request)
 {
     $request->validate([

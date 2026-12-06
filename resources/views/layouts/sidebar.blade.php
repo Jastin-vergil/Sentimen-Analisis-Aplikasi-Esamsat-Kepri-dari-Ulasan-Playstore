@@ -11,7 +11,7 @@
 <body class="min-h-screen bg-[#bfdcff] text-[#14233b]">
 
 @auth
-    <header class="flex items-center gap-2 bg-[#5f7f9f] px-4 py-2 text-xl text-white">
+    <header class="flex items-center gap- bg-[#5f7f9f] px-4 py-2 text-xl text-white">
         <i class="bi bi-bar-chart-fill text-[#7fc0ff]"></i>
         Sentimen Analisis E-Samsat Kepri
     </header>

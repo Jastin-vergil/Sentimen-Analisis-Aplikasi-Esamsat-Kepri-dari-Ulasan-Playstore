@@ -108,9 +108,22 @@
                     await new Promise(s => setTimeout(s, 1500));
                     const s = await (await fetch(`/analisis/${id}/status`, { headers: { Accept: 'application/json' } })).json();
                     if (s.status === 'done') {
-                        box(`<div class="space-y-2 text-sm"><div>Hasil: <span class="rounded-full px-3 py-0.5 text-xs font-semibold uppercase" style="background:${color[s.label]}">${s.label}</span></div>
-                            <div class="text-xs">Keyakinan model: ${s.confidence}%</div>
-                            <div class="h-2 overflow-hidden rounded bg-black/20"><div class="h-2" style="width:${s.confidence}%;background:${color[s.label]}"></div></div></div>`);
+                        const lbl = (s.label || '').toLowerCase();
+                        const bg = color[lbl] || '#8fb8e8';
+                        const rawConf = s.confidence === null || s.confidence === undefined ? null : Number(s.confidence);
+                        const pct = rawConf === null || Number.isNaN(rawConf)
+                            ? null
+                            : Math.max(0, Math.min(100, rawConf <= 1 ? rawConf * 100 : rawConf));
+
+                        const confHtml = pct !== null
+                            ? `<div class="text-xs">Keyakinan model: ${pct.toFixed(1)}%</div>
+                               <div class="h-2 overflow-hidden rounded bg-black/20"><div class="h-2" style="width:${pct}%;background:${bg}"></div></div>`
+                            : `<div class="text-xs">Keyakinan model: Tidak tersedia</div>`;
+
+                        box(`<div class="space-y-2 text-sm">
+                            <div>Hasil: <span class="rounded-full px-3 py-0.5 text-xs font-semibold uppercase" style="background:${bg}">${lbl || '-'}</span></div>
+                            ${confHtml}
+                        </div>`);
                         return;
                     }
                     if (s.status === 'failed') throw 0;
