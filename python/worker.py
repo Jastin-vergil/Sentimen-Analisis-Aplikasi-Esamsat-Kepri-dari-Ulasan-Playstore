@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 import time
 import joblib
@@ -6,7 +7,6 @@ import mysql.connector
 MODEL_PATH = Path(__file__).resolve().parent / "model_svm.joblib"
 artifact = joblib.load(MODEL_PATH)
 
-# Sesuaikan ekstraksi jika artifact berupa Pipeline, dict, atau tuple
 if isinstance(artifact, dict):
     vectorizer = artifact["vectorizer"]
     model = artifact["model"]
@@ -18,6 +18,8 @@ else:
     pipeline = artifact
     use_pipeline = True
 
+VALID_LABELS = {"positif", "netral", "negatif"}
+
 
 def get_db_connection():
     return mysql.connector.connect(
@@ -28,25 +30,64 @@ def get_db_connection():
     )
 
 
+def _normalize_label(raw_label: str) -> str:
+    cleaned = str(raw_label or "").strip().lower()
+    mapping = {
+        "positive": "positif",
+        "neutral": "netral",
+        "negative": "negatif",
+        "pos": "positif",
+        "neu": "netral",
+        "neg": "negatif",
+    }
+    normalized = mapping.get(cleaned, cleaned)
+    return normalized if normalized in VALID_LABELS else "netral"
+
+
+def _confidence_from_estimator(estimator, X_feat) -> float:
+    prob_max = 0.5
+    if hasattr(estimator, "predict_proba"):
+        probs = estimator.predict_proba(X_feat)[0]
+        prob_max = float(max(probs))
+    elif hasattr(estimator, "decision_function"):
+        scores = estimator.decision_function(X_feat)[0]
+        if isinstance(scores, (int, float)):
+            prob_max = 1.0 / (1.0 + math.exp(-abs(float(scores))))
+        else:
+            max_s = max(scores)
+            exps = [math.exp(float(s - max_s)) for s in scores]
+            total = sum(exps)
+            prob_max = float(max(exps) / total) if total > 0 else 0.5
+
+    # Sesuai kolom decimal(5,2): simpan dalam rentang 0.00 - 100.00 (atau ubah ke round(prob_max, 2) jika ingin 0.00 - 1.00)
+    return round(min(max(prob_max * 100.0, 0.0), 999.99), 2)
+
+
 def predict_row(text: str):
+    clean_text = "" if text is None else str(text).strip()
+    if not clean_text:
+        return "netral", 0.0
+
     if use_pipeline:
-        label = str(pipeline.predict([text])[0])
-        estimator = pipeline.steps[-1][1] if hasattr(pipeline, "steps") else pipeline
-        X_trans = pipeline[:-1].transform([text]) if hasattr(pipeline, "steps") else None
+        raw_label = pipeline.predict([clean_text])[0]
+        if hasattr(pipeline, "steps") and len(pipeline.steps) >= 2:
+            X_feat = pipeline[:-1].transform([clean_text])
+            estimator = pipeline.steps[-1][1]
+        else:
+            X_feat = [clean_text]
+            estimator = pipeline
+        confidence = _confidence_from_estimator(estimator, X_feat)
     else:
-        X_trans = vectorizer.transform([text])
-        label = str(model.predict(X_trans)[0])
-        estimator = model
+        X_feat = vectorizer.transform([clean_text])
+        raw_label = model.predict(X_feat)[0]
+        confidence = _confidence_from_estimator(model, X_feat)
 
-    confidence = None
-    if X_trans is not None and hasattr(estimator, "predict_proba"):
-        confidence = float(max(estimator.predict_proba(X_trans)[0]))
-
-    return label, confidence
+    return _normalize_label(raw_label), confidence
 
 
 def run_worker():
     conn = get_db_connection()
+    print("Worker SVM berjalan...")
     while True:
         try:
             if not conn.is_connected():
@@ -54,20 +95,32 @@ def run_worker():
 
             cursor = conn.cursor(dictionary=True)
             cursor.execute(
-                "SELECT id, text FROM reviews WHERE status = 'pending' ORDER BY id ASC LIMIT 20"
+                """
+                SELECT *
+                FROM reviews
+                WHERE status = 'pending'
+                   OR (model = 'svm' AND (label IS NULL OR label = ''))
+                ORDER BY id ASC
+                LIMIT 20
+                """
             )
             rows = cursor.fetchall()
 
             for row in rows:
-                label, confidence = predict_row(row["text"])
-                cursor.execute(
-                    """
-                    UPDATE reviews
-                    SET label = %s, confidence = %s, status = 'done', updated_at = NOW()
-                    WHERE id = %s
-                    """,
-                    (label, confidence, row["id"]),
-                )
+                raw_text = row.get("text") or ""
+                try:
+                    label, confidence = predict_row(raw_text)
+                    cursor.execute(
+                        """
+                        UPDATE reviews
+                        SET label = %s, confidence = %s, status = 'done', updated_at = NOW()
+                        WHERE id = %s
+                        """,
+                        (label, confidence, row["id"]),
+                    )
+                    print(f"[OK] id={row['id']} -> label={label}, conf={confidence}")
+                except Exception as row_err:
+                    print(f"[ERR] id={row.get('id')}: {row_err}")
 
             conn.commit()
             cursor.close()
