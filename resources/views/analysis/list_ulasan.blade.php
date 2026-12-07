@@ -33,7 +33,7 @@
             @php
                 $badge = [
                     'positif' => 'bg-[#3ddc3d] border-[#1f9d1f]',
-                    'netral'  => 'bg-[#b0b0b0] border-[#6f6f6f]',
+                    'netral'  => 'bg-[#d4d494] border-[#6f6f6f]',
                     'negatif' => 'bg-[#e03b3b] border-[#a31f1f]',
                 ][$r->label] ?? 'bg-[#b0b0b0] border-[#6f6f6f]';
             @endphp
