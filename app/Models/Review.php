@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Review extends Model
 {
     protected $fillable = [
-        'user_id', 'username', 'text', 'rating', 'reviewed_at',
+        'user_id', 'text', 'rating', 'reviewed_at',
         'model', 'status', 'label', 'confidence',
     ];
 
