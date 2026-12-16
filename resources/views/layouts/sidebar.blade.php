@@ -11,40 +11,60 @@
 <body class="min-h-screen bg-[#bfdcff] text-[#14233b]">
 
 @auth
-    <header class="flex items-center gap- bg-[#5f7f9f] px-4 py-2 text-xl text-white">
-        <i class="bi bi-bar-chart-fill text-[#7fc0ff]"></i>
-        Sentimen Analisis E-Samsat Kepri
-    </header>
+    @php
+        // [nama route, label, ikon]
+        $menu = [
+            ['dashboard', 'Dashboard', 'bi-grid-1x2-fill'],
+            ['reviews', 'Ulasan', 'bi-chat-square-text-fill'],
+            ['analysis', 'Analisis Data', 'bi-cpu-fill'],
+            ['features', 'Analisis Fitur', 'bi-pie-chart-fill'],
+        ];
+    @endphp
 
-    <div class="flex flex-col md:flex-row">
-        <aside class="flex flex-col bg-[#3b4a5a] p-3 text-xl text-white md:min-h-[calc(100vh-36px)] md:w-48">
+    <div class="flex min-h-screen flex-col md:flex-row">
+        <aside class="flex shrink-0 flex-col gap-4 bg-gradient-to-b from-[#3b4a5a] to-[#14233b] p-4 text-white md:sticky md:top-0 md:h-screen md:w-64">
+            <div class="flex items-center gap-3">
+                <span class="grid h-11 w-11 place-items-center rounded-xl bg-[#5f86b3] text-xl shadow-lg">
+                    <i class="bi bi-bar-chart-fill"></i>
+                </span>
+                <div class="leading-tight">
+                    <p class="font-bold">E-Samsat Kepri</p>
+                    <p class="text-xs text-[#8fb8e8]">Analisis Sentimen</p>
+                </div>
+            </div>
 
-            <a href="{{ route('dashboard') }}"
-               class="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-white/10 {{ request()->routeIs('dashboard') ? 'bg-[#5f86b3]' : '' }}">
-                <i class="bi bi-bar-chart-fill"></i> Dashboard
-            </a>
+            <nav aria-label="Menu utama" class="flex gap-1 overflow-x-auto border-t border-white/10 pt-4 md:flex-col">
+                @foreach ($menu as [$route, $label, $icon])
+                    @if (Route::has($route))
+                        @php $aktif = request()->routeIs($route); @endphp
+                        <a href="{{ route($route) }}" @if ($aktif) aria-current="page" @endif
+                           class="group flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition {{ $aktif ? 'bg-[#8fb8e8] font-semibold text-[#14233b] shadow-md' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
+                            <i class="bi {{ $icon }} text-lg transition group-hover:scale-110"></i>
+                            {{ $label }}
+                        </a>
+                    @endif
+                @endforeach
+            </nav>
 
-            <a href="{{ route('reviews') }}"
-               class="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-white/10 {{ request()->routeIs('reviews') ? 'bg-[#5f86b3]' : '' }}">
-                <i class="bi bi-card-text"></i> Ulasan
-            </a>
-
-            <a href="{{ route('analysis') }}"
-               class="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-white/10 {{ request()->routeIs('analysis') ? 'bg-[#5f86b3]' : '' }}">
-                <i class="bi bi-play-fill"></i> Analisis Data
-            </a>
-
-            <form method="POST" action="{{ route('logout') }}" class="mt-auto pt-4">
-                @csrf
-                <button class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left hover:bg-white/10">
-                    <i class="bi bi-box-arrow-left"></i> Logout
-                </button>
-            </form>
+            <div class="flex items-center gap-3 rounded-xl bg-white/10 p-3 md:mt-auto">
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#dceaf9] font-bold text-[#14233b]">
+                    {{ strtoupper(mb_substr(auth()->user()->name ?? 'U', 0, 1)) }}
+                </span>
+                <p class="min-w-0 flex-1 truncate text-sm">{{ auth()->user()->name ?? 'Pengguna' }}</p>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button title="Logout" aria-label="Logout" class="rounded-lg px-2 py-1 text-lg hover:bg-[#e03b3b]">
+                        <i class="bi bi-box-arrow-right"></i>
+                    </button>
+                </form>
+            </div>
         </aside>
 
-        <main class="flex-1 p-6">
+        <main class="min-w-0 flex-1 p-6">
             @if (session('ok'))
-                <div class="mb-4 rounded-lg bg-[#dcebff] px-4 py-3">{{ session('ok') }}</div>
+                <div class="mb-4 flex items-center gap-2 rounded-xl bg-[#dcebff] px-4 py-3">
+                    <i class="bi bi-check-circle-fill text-[#1f9d1f]"></i> {{ session('ok') }}
+                </div>
             @endif
             @yield('content')
         </main>
