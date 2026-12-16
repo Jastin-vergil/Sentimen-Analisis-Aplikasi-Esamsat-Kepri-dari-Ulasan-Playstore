@@ -99,38 +99,33 @@
         $('go').onclick = async () => {
             const text = $('text').value.trim();
             if (text.length < 5) return center('!', 'Terjadi kesalahan', 'Tulis minimal 5 karakter ulasan.');
-            busy(true); loading('Sedang memuat data...');
+            busy(true); loading('Sedang menganalisis ulasan...');
             try {
                 const r = await post('{{ route('analysis.store') }}', { text, model: $('model').value });
-                if (!r.ok) throw 0;
-                const { id } = await r.json();
-                for (let i = 0; i < 40; i++) {
-                    await new Promise(s => setTimeout(s, 1500));
-                    const s = await (await fetch(`/analisis/${id}/status`, { headers: { Accept: 'application/json' } })).json();
-                    if (s.status === 'done') {
-                        const lbl = (s.label || '').toLowerCase();
-                        const bg = color[lbl] || '#8fb8e8';
-                        const rawConf = s.confidence === null || s.confidence === undefined ? null : Number(s.confidence);
-                        const pct = rawConf === null || Number.isNaN(rawConf)
-                            ? null
-                            : Math.max(0, Math.min(100, rawConf <= 1 ? rawConf * 100 : rawConf));
-
-                        const confHtml = pct !== null
-                            ? `<div class="text-xs">Keyakinan model: ${pct.toFixed(1)}%</div>
-                               <div class="h-2 overflow-hidden rounded bg-black/20"><div class="h-2" style="width:${pct}%;background:${bg}"></div></div>`
-                            : `<div class="text-xs">Keyakinan model: Tidak tersedia</div>`;
-
-                        box(`<div class="space-y-2 text-sm">
-                            <div>Hasil: <span class="rounded-full px-3 py-0.5 text-xs font-semibold uppercase" style="background:${bg}">${lbl || '-'}</span></div>
-                            ${confHtml}
-                        </div>`);
-                        return;
-                    }
-                    if (s.status === 'failed') throw 0;
+                const s = await r.json();
+                if (!r.ok) {
+                    return center('!', 'Terjadi kesalahan', s.message || 'Data tidak dapat diproses.');
                 }
-                center('!', 'Terjadi kesalahan', 'Layanan analisis belum merespons. Pastikan worker Python berjalan.');
+
+                const lbl = String(s.label || '').toLowerCase();
+                const bg = color[lbl] || '#8fb8e8';
+                const rawConf = s.confidence === null || s.confidence === undefined ? null : Number(s.confidence);
+                const pct = rawConf === null || Number.isNaN(rawConf)
+                    ? null
+                    : Math.max(0, Math.min(100, rawConf <= 1 ? rawConf * 100 : rawConf));
+
+                const confHtml = pct !== null
+                    ? `<div class="text-xs">Keyakinan model: ${pct.toFixed(1)}%</div>
+                       <div class="h-2 overflow-hidden rounded bg-black/20"><div class="h-2" style="width:${pct}%;background:${bg}"></div></div>`
+                    : `<div class="text-xs">Keyakinan model: Tidak tersedia</div>`;
+
+                box(`<div class="space-y-2 text-sm">
+                    <div>Hasil: <span class="rounded-full px-3 py-0.5 text-xs font-semibold uppercase" style="background:${bg}">${lbl || '-'}</span></div>
+                    ${confHtml}
+                </div>`);
             } catch (e) {
-                center('!', 'Terjadi kesalahan', 'Data tidak dapat diproses. Periksa koneksi atau worker Python, lalu coba lagi.');
+                console.error(e);
+                center('!', 'Terjadi kesalahan', 'Koneksi ke server terputus. Pastikan server Laravel dan API Python (port 5001) berjalan.');
             } finally { busy(false); }
         };
 

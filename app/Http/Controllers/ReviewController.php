@@ -11,14 +11,19 @@ class ReviewController extends Controller
     private const MODELS = ['svm' => 'SVM'];
     private const API = 'http://127.0.0.1:5001';
 
-    // Kirim teks ke API Python -> [['label' => ..., 'confidence' => ...], ...]
     private function predictBatch(array $texts): array
     {
         $res = Http::timeout(120)->post(self::API . '/predict_batch', ['texts' => $texts]);
         if ($res->failed()) {
             throw new \RuntimeException('API Python gagal merespons');
         }
-        return $res->json('results');
+
+        $results = $res->json('results');
+        if (!is_array($results) || count($results) !== count($texts)) {
+            throw new \RuntimeException('Format respon API Python tidak valid');
+        }
+
+        return $results;
     }
 
     public function analisis_ulasan()
@@ -26,7 +31,7 @@ class ReviewController extends Controller
         return view('analysis.analisis_ulasan', ['models' => self::MODELS]);
     }
 
-    // Analisis satu ulasan
+    // Analisis satu ulasan (langsung dapat hasil dari API Python)
     public function store(Request $request)
     {
         $d = $request->validate([
@@ -37,22 +42,34 @@ class ReviewController extends Controller
         try {
             $pred = $this->predictBatch([$d['text']])[0];
         } catch (\Throwable $e) {
-            return response()->json(['message' => 'API Python belum berjalan atau gagal merespons.'], 502);
+            return response()->json([
+                'message' => 'API Python belum berjalan atau gagal merespons.',
+            ], 502);
         }
 
-        Review::create([
+        $label = strtolower(trim((string) ($pred['label'] ?? 'netral')));
+        $confidence = isset($pred['confidence']) && is_numeric($pred['confidence'])
+            ? round((float) $pred['confidence'], 2)
+            : null;
+
+        $review = Review::create([
             'user_id'    => $request->user()->id,
             'text'       => $d['text'],
             'model'      => $d['model'],
-            'label'      => $pred['label'],
-            'confidence' => $pred['confidence'],
+            'label'      => $label,
+            'confidence' => $confidence,
             'status'     => 'done',
         ]);
 
-        return response()->json($pred);
+        return response()->json([
+            'id'         => $review->id,
+            'status'     => $review->status,
+            'label'      => $review->label,
+            'confidence' => $review->confidence,
+        ]);
     }
 
-    // FR-02: unggah CSV (header: ulasan, rating, tanggal), tiap ulasan langsung diprediksi
+    // Unggah CSV (header: ulasan, rating, tanggal), tiap ulasan langsung diprediksi
     public function uploadCsv(Request $request)
     {
         $request->validate([
@@ -76,6 +93,7 @@ class ReviewController extends Controller
 
         $iText = $col(['ulasan', 'text', 'content']);
         if ($iText === null) {
+            fclose($fh);
             return response()->json([
                 'message' => 'Kolom ulasan tidak ditemukan. Kolom terbaca: ' . implode(', ', $header),
             ], 422);
@@ -106,11 +124,16 @@ class ReviewController extends Controller
                 $preds = $this->predictBatch(array_column($chunk, 'text'));
                 $rows = [];
                 foreach ($chunk as $i => $it) {
+                    $lbl = strtolower(trim((string) ($preds[$i]['label'] ?? 'netral')));
+                    $conf = isset($preds[$i]['confidence']) && is_numeric($preds[$i]['confidence'])
+                        ? round((float) $preds[$i]['confidence'], 2)
+                        : null;
+
                     $rows[] = $it + [
                         'user_id'    => $request->user()->id,
                         'model'      => $request->model,
-                        'label'      => $preds[$i]['label'],
-                        'confidence' => $preds[$i]['confidence'],
+                        'label'      => $lbl,
+                        'confidence' => $conf,
                         'status'     => 'done',
                         'created_at' => $now,
                         'updated_at' => $now,
