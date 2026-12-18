@@ -9,17 +9,18 @@ use Illuminate\Support\Facades\Http;
 class ReviewController extends Controller
 {
     private const MODELS = ['svm' => 'SVM'];
+
     private const API = 'http://127.0.0.1:5001';
 
     private function predictBatch(array $texts): array
     {
-        $res = Http::timeout(120)->post(self::API . '/predict_batch', ['texts' => $texts]);
+        $res = Http::timeout(120)->post(self::API.'/predict_batch', ['texts' => $texts]);
         if ($res->failed()) {
             throw new \RuntimeException('API Python gagal merespons');
         }
 
         $results = $res->json('results');
-        if (!is_array($results) || count($results) !== count($texts)) {
+        if (! is_array($results) || count($results) !== count($texts)) {
             throw new \RuntimeException('Format respon API Python tidak valid');
         }
 
@@ -32,11 +33,12 @@ class ReviewController extends Controller
     }
 
     // Analisis satu ulasan (langsung dapat hasil dari API Python)
+    // Analisis satu ulasan (langsung dapat hasil dari API Python, TIDAK disimpan)
     public function store(Request $request)
     {
         $d = $request->validate([
-            'text'  => 'required|string|min:5|max:2000',
-            'model' => 'required|in:' . implode(',', array_keys(self::MODELS)),
+            'text' => 'required|string|min:5|max:2000',
+            'model' => 'required|in:'.implode(',', array_keys(self::MODELS)),
         ]);
 
         try {
@@ -52,20 +54,9 @@ class ReviewController extends Controller
             ? round((float) $pred['confidence'], 2)
             : null;
 
-        $review = Review::create([
-            'user_id'    => $request->user()->id,
-            'text'       => $d['text'],
-            'model'      => $d['model'],
-            'label'      => $label,
-            'confidence' => $confidence,
-            'status'     => 'done',
-        ]);
-
         return response()->json([
-            'id'         => $review->id,
-            'status'     => $review->status,
-            'label'      => $review->label,
-            'confidence' => $review->confidence,
+            'label' => $label,
+            'confidence' => $confidence,
         ]);
     }
 
@@ -73,8 +64,8 @@ class ReviewController extends Controller
     public function uploadCsv(Request $request)
     {
         $request->validate([
-            'file'  => 'required|file|mimes:csv,txt|max:2048',
-            'model' => 'required|in:' . implode(',', array_keys(self::MODELS)),
+            'file' => 'required|file|mimes:csv,txt|max:2048',
+            'model' => 'required|in:'.implode(',', array_keys(self::MODELS)),
         ]);
         set_time_limit(0);
 
@@ -94,8 +85,9 @@ class ReviewController extends Controller
         $iText = $col(['ulasan', 'text', 'content']);
         if ($iText === null) {
             fclose($fh);
+
             return response()->json([
-                'message' => 'Kolom ulasan tidak ditemukan. Kolom terbaca: ' . implode(', ', $header),
+                'message' => 'Kolom ulasan tidak ditemukan. Kolom terbaca: '.implode(', ', $header),
             ], 422);
         }
         $iRate = $col(['rating', 'score']);
@@ -104,17 +96,19 @@ class ReviewController extends Controller
         $items = [];
         while (($r = fgetcsv($fh, 0, $sep)) !== false && count($items) < 1000) {
             $text = trim($r[$iText] ?? '');
-            if (mb_strlen($text) < 5) continue;
-            $date = $iDate !== null && !empty($r[$iDate]) ? date_create($r[$iDate]) : false;
+            if (mb_strlen($text) < 5) {
+                continue;
+            }
+            $date = $iDate !== null && ! empty($r[$iDate]) ? date_create($r[$iDate]) : false;
             $items[] = [
-                'text'        => mb_substr($text, 0, 2000),
-                'rating'      => $iRate !== null && is_numeric($r[$iRate] ?? null) ? min(5, max(1, (int) $r[$iRate])) : null,
+                'text' => mb_substr($text, 0, 2000),
+                'rating' => $iRate !== null && is_numeric($r[$iRate] ?? null) ? min(5, max(1, (int) $r[$iRate])) : null,
                 'reviewed_at' => $date ? $date->format('Y-m-d H:i:s') : null,
             ];
         }
         fclose($fh);
 
-        if (!$items) {
+        if (! $items) {
             return response()->json(['message' => 'Tidak ada ulasan yang bisa dibaca dari file.'], 422);
         }
 
@@ -130,11 +124,11 @@ class ReviewController extends Controller
                         : null;
 
                     $rows[] = $it + [
-                        'user_id'    => $request->user()->id,
-                        'model'      => $request->model,
-                        'label'      => $lbl,
+                        'user_id' => $request->user()->id,
+                        'model' => $request->model,
+                        'label' => $lbl,
                         'confidence' => $conf,
-                        'status'     => 'done',
+                        'status' => 'done',
                         'created_at' => $now,
                         'updated_at' => $now,
                     ];

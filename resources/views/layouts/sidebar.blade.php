@@ -16,7 +16,7 @@
         $menu = [
             ['dashboard', 'Dashboard', 'bi-grid-1x2-fill'],
             ['reviews', 'Ulasan', 'bi-chat-square-text-fill'],
-            ['analysis', 'Analisis Data', 'bi-cpu-fill'],
+            ['analysis', 'Prediksi Sentimen', 'bi-cpu-fill'],
             ['features', 'Analisis Fitur', 'bi-pie-chart-fill'],
         ];
     @endphp
