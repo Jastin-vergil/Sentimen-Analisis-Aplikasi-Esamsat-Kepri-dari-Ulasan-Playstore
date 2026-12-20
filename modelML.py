@@ -1,49 +1,96 @@
-import pandas as pd
-from sklearn.model_selection import train_test_split
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.svm import SVC
-from sklearn.metrics import classification_report, accuracy_score, confusion_matrix
 import joblib
+import pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
+from sklearn.svm import SVC
 
-dataset = pd.read_csv('dataset_preprocessed.csv')
+BASE_FILE = "signal_samsat_digital_2000.csv"
+LABELED_FILE = "kandidat_netral_diperkaya_terisi.csv"
+OUT_MERGED = "dataset_gabungan_samsat.csv"
+OUT_MODEL = "model_svm.joblib"
 
-# 2. Tentukan pelabelan berdasarkan kolom Rating
-def map_sentiment(rating):
-    if rating >= 4:
-        return 'Positif'
-    elif rating == 3:
-        return 'Netral'
-    else:
-        return 'Negatif'
 
-dataset['label'] = dataset['Rating'].apply(map_sentiment)
+def normalize_text(series: pd.Series) -> pd.Series:
+    return (
+        series.fillna("")
+        .astype(str)
+        .str.replace(r"\s+", " ", regex=True)
+        .str.strip()
+    )
 
-# Gunakan teks yang sudah dibersihkan dari kolom dataset
-X = dataset['teks_bersih'].fillna('')
-y = dataset['label']
 
-# 3. Split Data untuk train dan test
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
+def map_rating_to_label(r) -> str:
+    val = pd.to_numeric(r, errors="coerce")
+    if pd.isna(val):
+        return "Netral"
+    if val >= 4:
+        return "Positif"
+    if val == 3:
+        return "Netral"
+    return "Negatif"
+
+
+# 1. Load dataset utama
+base_df = pd.read_csv(BASE_FILE)
+rating_col = "Rating" if "Rating" in base_df.columns else "rating"
+base_df["ulasan_clean"] = normalize_text(base_df["ulasan"])
+base_df = base_df[base_df["ulasan_clean"] != ""].copy()
+base_df["label"] = base_df[rating_col].apply(map_rating_to_label)
+base_df["sumber"] = "base"
+
+# 2. Load file hasil label terisi
+lab_df = pd.read_csv(LABELED_FILE)
+lab_df["ulasan_clean"] = normalize_text(lab_df["ulasan"])
+lab_df["label"] = lab_df["label_manual"].fillna("").astype(str).str.strip()
+valid = {"Positif", "Netral", "Negatif"}
+lab_df = lab_df[(lab_df["ulasan_clean"] != "") & (lab_df["label"].isin(valid))].copy()
+lab_df["sumber"] = "manual_terisi"
+
+# 3. Gabung & prioritaskan label dari kandidat_netral_diperkaya_terisi.csv
+merged = pd.concat(
+    [
+        base_df[["ulasan_clean", "label", "sumber"]].assign(_prio=0),
+        lab_df[["ulasan_clean", "label", "sumber"]].assign(_prio=1),
+    ],
+    ignore_index=True,
+)
+merged = (
+    merged.sort_values("_prio")
+    .drop_duplicates(subset=["ulasan_clean"], keep="last")
+    .drop(columns=["_prio"])
+    .rename(columns={"ulasan_clean": "ulasan"})
+    .reset_index(drop=True)
 )
 
-# 4. Ekstraksi Fitur TF-IDF
-vectorizer = TfidfVectorizer(max_features=1000, ngram_range=(1, 2))
-X_train_vec = vectorizer.fit_transform(X_train)
-X_test_vec = vectorizer.transform(X_test)
+print("Total baris setelah merge:", len(merged))
+print(merged["label"].value_counts())
+merged.to_csv(OUT_MERGED, index=False, encoding="utf-8-sig")
 
-# 5. Train Model Baseline SVM
-baseline_svm = SVC(kernel='linear', C=1.0, random_state=42)
-baseline_svm.fit(X_train_vec, y_train)
+# 4. Split stratified (anti bocor karena sudah deduplikasi di atas)
+X_train, X_test, y_train, y_test = train_test_split(
+    merged["ulasan"],
+    merged["label"],
+    test_size=0.2,
+    random_state=42,
+    stratify=merged["label"],
+)
 
-# 6. Evaluasi Performa
-y_pred = baseline_svm.predict(X_test_vec)
+# 5. Train Pipeline TF-IDF + SVM
+pipeline = Pipeline([
+    ("tfidf", TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_features=5000, sublinear_tf=True)),
+    ("svm", SVC(kernel="linear", C=0.5, class_weight="balanced", probability=True, random_state=42)),
+])
+pipeline.fit(X_train, y_train)
 
-print("=== Baseline Model SVM (Evaluasi Performa) ===")
-print(f"Accuracy: {accuracy_score(y_test, y_pred):.4f}\n")
-print("Classification Report:")
-print(classification_report(y_test, y_pred))
+# 6. Evaluasi
+y_pred = pipeline.predict(X_test)
+print(f"\nAccuracy: {accuracy_score(y_test, y_pred):.4f}")
+print(classification_report(y_test, y_pred, digits=2, zero_division=0))
+print("Urutan kelas:", pipeline.classes_)
+print(confusion_matrix(y_test, y_pred, labels=pipeline.classes_))
 
-print("\nConfusion Matrix:")
-print(confusion_matrix(y_test, y_pred))
+# 7. Simpan model
+joblib.dump(pipeline, OUT_MODEL)
+print(f"\nTersimpan -> {OUT_MODEL} dan {OUT_MERGED}")

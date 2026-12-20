@@ -4,7 +4,7 @@ import time
 import joblib
 import mysql.connector
 
-MODEL_PATH = Path(__file__).resolve().parent / "model_svm.joblib"
+MODEL_PATH = Path(__file__).resolve().parent / "model_svm1.joblib"
 artifact = joblib.load(MODEL_PATH)
 
 if isinstance(artifact, dict):

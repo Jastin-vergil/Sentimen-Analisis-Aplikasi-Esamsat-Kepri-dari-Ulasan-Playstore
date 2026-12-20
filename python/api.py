@@ -6,7 +6,7 @@ from flask import Flask, jsonify, request
 from preprocess import clean
 
 app = Flask(__name__)
-model = joblib.load(Path(__file__).parent / "model_svm.joblib")
+model = joblib.load(Path(__file__).parent / "model_svm1.joblib")
 
 
 def predict_many(texts):

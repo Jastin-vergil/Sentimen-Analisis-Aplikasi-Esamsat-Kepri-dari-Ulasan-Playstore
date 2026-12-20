@@ -1,89 +1,80 @@
-import os
 import time
 import pandas as pd
-from google_play_scraper import Sort, reviews
+from google_play_scraper import Sort, app, reviews
 
-APP_ID = "esamsat.kepri"
-TARGET_COUNT = 500
+APP_ID = "app.signal.id"
+TARGET_COUNT = 2000
 BATCH_SIZE = 200
-OUTPUT_FILE = "dataset_ulasan.csv"
+OUTPUT_FILE = "signal_samsat_digital_2000.csv"
 
-print("Mengambil ulasan ESamsat KEPRI...")
+info = app(APP_ID, lang="id", country="id")
+print(f"OK: {info.get('title')} | appId={APP_ID} | ratings={info.get('ratings')}")
 
-all_data = []
-continuation_token = None
+seen_ids = set()
+seen_texts = set()
+rows = []
 
-while len(all_data) < TARGET_COUNT:
-    sisa = TARGET_COUNT - len(all_data)
-    jumlah_ambil = min(BATCH_SIZE, sisa)
+for sort_mode in (Sort.NEWEST, Sort.MOST_RELEVANT):
+    if len(rows) >= TARGET_COUNT:
+        break
 
-    try:
-        result, continuation_token = reviews(
+    token = None
+    while len(rows) < TARGET_COUNT:
+        remaining = TARGET_COUNT - len(rows)
+        batch, token = reviews(
             APP_ID,
             lang="id",
             country="id",
-            sort=Sort.NEWEST,
-            count=jumlah_ambil,
-            continuation_token=continuation_token,
+            sort=sort_mode,
+            count=min(BATCH_SIZE, remaining),
+            continuation_token=token,
         )
-    except Exception as e:
-        print(f"Terjadi kesalahan saat mengambil data: {e}")
-        break
+        if not batch:
+            break
 
-    if not result:
-        print("Tidak ada ulasan tambahan yang tersedia.")
-        break
+        added = 0
+        for item in batch:
+            rid = item.get("reviewId")
+            text = " ".join((item.get("content") or "").split())
+            if not text or (rid and rid in seen_ids) or text in seen_texts:
+                continue
 
-    all_data.extend(result)
-    print(f"Terkumpul sementara: {len(all_data)} ulasan...")
+            if rid:
+                seen_ids.add(rid)
+            seen_texts.add(text)
+            item["content"] = text
+            rows.append(item)
+            added += 1
 
-    if continuation_token is None:
-        print("Sudah mencapai halaman ulasan terakhir.")
-        break
+            if len(rows) >= TARGET_COUNT:
+                break
 
-    time.sleep(1)
+        print(f"[{sort_mode.name}] Terkumpul: {len(rows)}/{TARGET_COUNT} (+{added})")
+        if not token:
+            break
+        time.sleep(1.0)
 
-if all_data:
-    ulasan = pd.DataFrame(all_data)
-    print("Key mentah dari scraper:", list(ulasan.columns))
+df = pd.DataFrame(rows)
+if df.empty:
+    raise RuntimeError("0 ulasan terkumpul dari app.signal.id")
 
-    ulasan = ulasan.rename(
-        columns={
-            "at": "Tanggal",
-            "date": "Tanggal",
-            "content": "Teks",
-            "score": "Rating",
-            "reviewId": "ID_Ulasan",
-        }
-    )
+dt = pd.to_datetime(df.get("at"), errors="coerce", utc=True)
+df["tanggal"] = dt.dt.tz_convert("Asia/Jakarta").dt.strftime("%Y-%m-%d %H:%M:%S").fillna("")
+df["ulasan"] = df["content"]
+df = df.rename(columns={"score": "rating"})
 
-    kolom_tersedia = [
-        col for col in ["Tanggal", "ID_Ulasan", "Teks", "Rating"] if col in ulasan.columns
+cols = [
+    c for c in [
+        "reviewId",
+        "userName",
+        "rating",
+        "tanggal",
+        "ulasan",
+        "thumbsUpCount",
+        "reviewCreatedVersion",
     ]
-    ulasan = ulasan[kolom_tersedia]
+    if c in df.columns
+]
 
-    ulasan = ulasan.drop_duplicates(subset="ID_Ulasan")
-    ulasan = ulasan.dropna(subset=["Teks"])
-    ulasan["Teks"] = ulasan["Teks"].astype(str).str.strip()
-    ulasan = ulasan[ulasan["Teks"] != ""]
-
-    if "Tanggal" in ulasan.columns:
-        dt_series = pd.to_datetime(ulasan["Tanggal"], errors="coerce")
-        if getattr(dt_series.dt, "tz", None) is not None:
-            dt_series = dt_series.dt.tz_convert("Asia/Jakarta").dt.tz_localize(None)
-        ulasan["Tanggal"] = dt_series.dt.strftime("%Y-%m-%d %H:%M:%S").fillna(
-            ulasan["Tanggal"].astype(str)
-        )
-
-    ulasan.to_csv(
-        OUTPUT_FILE,
-        index=False,
-        encoding="utf-8-sig",
-    )
-
-    print("Scraping berhasil!")
-    print("Lokasi file:", os.path.abspath(OUTPUT_FILE))
-    print("Jumlah ulasan bersih:", len(ulasan))
-    print(ulasan.head())
-else:
-    print("Belum ada ulasan yang berhasil diambil.")
+df[cols].head(TARGET_COUNT).to_csv(OUTPUT_FILE, index=False, encoding="utf-8-sig")
+print(f"Selesai -> {OUTPUT_FILE} | Total baris: {min(len(df), TARGET_COUNT)}")
