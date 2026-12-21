@@ -10,21 +10,58 @@ class ReviewController extends Controller
 {
     private const MODELS = ['svm' => 'SVM'];
 
-    private const API = 'http://127.0.0.1:5001';
+    private const API = 'http://127.0.0.1:8001';
+
+    private const MARGIN_THRESHOLD = 0.9;
+
+    private function computeConfidence(array $item): ?float
+    {
+        $scores = $item['scores'] ?? null;
+        if (is_array($scores) && count($scores) >= 2) {
+            $values = array_map('floatval', array_values($scores));
+            $max = max($values);
+            $exps = array_map(static fn (float $v): float => exp($v - $max), $values);
+            $sum = array_sum($exps);
+
+            if ($sum > 0) {
+                return round((max($exps) / $sum) * 100, 2);
+            }
+        }
+
+        if (isset($item['confidence']) && is_numeric($item['confidence'])) {
+            return round(min(100.0, max(0.0, (float) $item['confidence'])), 2);
+        }
+
+        return null;
+    }
 
     private function predictBatch(array $texts): array
     {
-        $res = Http::timeout(120)->post(self::API.'/predict_batch', ['texts' => $texts]);
+        $res = Http::timeout(120)->post(self::API.'/predict', [
+            'texts' => $texts,
+            'use_gate' => true,
+            'margin_threshold' => self::MARGIN_THRESHOLD,
+            'neutral_max_score' => 0.0,
+            'lowercase' => true,
+        ]);
+
         if ($res->failed()) {
             throw new \RuntimeException('API Python gagal merespons');
         }
 
-        $results = $res->json('results');
-        if (! is_array($results) || count($results) !== count($texts)) {
+        $details = $res->json('details');
+        if (! is_array($details) || count($details) !== count($texts)) {
             throw new \RuntimeException('Format respon API Python tidak valid');
         }
 
-        return $results;
+        return array_map(function (array $item): array {
+            $label = strtolower(trim((string) ($item['label'] ?? 'netral')));
+
+            return [
+                'label' => in_array($label, ['positif', 'netral', 'negatif'], true) ? $label : 'netral',
+                'confidence' => $this->computeConfidence($item),
+            ];
+        }, $details);
     }
 
     public function analisis_ulasan()
@@ -32,7 +69,6 @@ class ReviewController extends Controller
         return view('analysis.analisis_ulasan', ['models' => self::MODELS]);
     }
 
-    // Analisis satu ulasan (langsung dapat hasil dari API Python)
     // Analisis satu ulasan (langsung dapat hasil dari API Python, TIDAK disimpan)
     public function store(Request $request)
     {
@@ -49,14 +85,9 @@ class ReviewController extends Controller
             ], 502);
         }
 
-        $label = strtolower(trim((string) ($pred['label'] ?? 'netral')));
-        $confidence = isset($pred['confidence']) && is_numeric($pred['confidence'])
-            ? round((float) $pred['confidence'], 2)
-            : null;
-
         return response()->json([
-            'label' => $label,
-            'confidence' => $confidence,
+            'label' => $pred['label'],
+            'confidence' => $pred['confidence'],
         ]);
     }
 
@@ -75,12 +106,12 @@ class ReviewController extends Controller
         $sep = substr_count($first, ';') > substr_count($first, ',') ? ';' : ',';
 
         $header = array_map(
-            fn ($h) => strtolower(trim($h, "\xEF\xBB\xBF \t\n\r\"")),
+            static fn ($h) => strtolower(trim((string) $h, "\xEF\xBB\xBF \t\n\r\"")),
             fgetcsv($fh, 0, $sep) ?: []
         );
-        $col = fn (array $names) => collect($names)
-            ->map(fn ($n) => array_search($n, $header))
-            ->first(fn ($i) => $i !== false);
+        $col = static fn (array $names) => collect($names)
+            ->map(static fn ($n) => array_search($n, $header, true))
+            ->first(static fn ($i) => $i !== false);
 
         $iText = $col(['ulasan', 'text', 'content']);
         if ($iText === null) {
@@ -95,11 +126,11 @@ class ReviewController extends Controller
 
         $items = [];
         while (($r = fgetcsv($fh, 0, $sep)) !== false && count($items) < 1000) {
-            $text = trim($r[$iText] ?? '');
+            $text = trim((string) ($r[$iText] ?? ''));
             if (mb_strlen($text) < 5) {
                 continue;
             }
-            $date = $iDate !== null && ! empty($r[$iDate]) ? date_create($r[$iDate]) : false;
+            $date = $iDate !== null && ! empty($r[$iDate]) ? date_create((string) $r[$iDate]) : false;
             $items[] = [
                 'text' => mb_substr($text, 0, 2000),
                 'rating' => $iRate !== null && is_numeric($r[$iRate] ?? null) ? min(5, max(1, (int) $r[$iRate])) : null,
@@ -118,16 +149,11 @@ class ReviewController extends Controller
                 $preds = $this->predictBatch(array_column($chunk, 'text'));
                 $rows = [];
                 foreach ($chunk as $i => $it) {
-                    $lbl = strtolower(trim((string) ($preds[$i]['label'] ?? 'netral')));
-                    $conf = isset($preds[$i]['confidence']) && is_numeric($preds[$i]['confidence'])
-                        ? round((float) $preds[$i]['confidence'], 2)
-                        : null;
-
                     $rows[] = $it + [
                         'user_id' => $request->user()->id,
                         'model' => $request->model,
-                        'label' => $lbl,
-                        'confidence' => $conf,
+                        'label' => $preds[$i]['label'] ?? 'netral',
+                        'confidence' => $preds[$i]['confidence'] ?? null,
                         'status' => 'done',
                         'created_at' => $now,
                         'updated_at' => $now,
@@ -145,8 +171,8 @@ class ReviewController extends Controller
     public function list_ulasan(Request $request)
     {
         $reviews = Review::where('status', 'done')
-            ->when($request->q, fn ($q, $s) => $q->where('text', 'like', "%{$s}%"))
-            ->when(in_array($request->label, ['positif', 'netral', 'negatif']), fn ($q) => $q->where('label', $request->label))
+            ->when($request->q, static fn ($q, $s) => $q->where('text', 'like', "%{$s}%"))
+            ->when(in_array($request->label, ['positif', 'netral', 'negatif'], true), static fn ($q) => $q->where('label', $request->label))
             ->orderByRaw('coalesce(reviewed_at, created_at) desc')
             ->paginate(15)
             ->withQueryString();

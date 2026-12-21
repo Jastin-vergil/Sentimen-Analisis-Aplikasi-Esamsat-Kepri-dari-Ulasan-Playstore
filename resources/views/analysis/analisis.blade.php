@@ -3,7 +3,6 @@
 @section('content')
     <div class="mb-6">
         <h1 class="text-3xl font-bold text-[#14233b]">Analisis per Fitur</h1>
-        <p class="mt-1 text-base text-[#14233b]/70">Lihat sentimen ulasan berdasarkan fitur aplikasi, beserta kata dan contoh ulasan yang paling sering muncul.</p>
         <div id="ringkasan" class="mt-3 flex flex-wrap items-center gap-2 text-sm text-[#14233b]"></div>
     </div>
 
@@ -24,7 +23,7 @@
                 <h2 class="text-lg font-semibold text-[#14233b]">Sentimen per kategori</h2>
                 <div class="flex items-center gap-4 text-sm text-[#14233b]">
                     <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#3ddc3d]"></span>Positif</span>
-                    <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#b0b0b0]"></span>Netral</span>
+                    <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#f5c518]"></span>Netral</span>
                     <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#e03b3b]"></span>Negatif</span>
                 </div>
             </div>
@@ -94,36 +93,21 @@
 <script>
 window.DATA = {{ Illuminate\Support\Js::from($data) }};
 
-const { c: KATEGORI, r: ULASAN } = window.DATA;
+const { c: KATEGORI, r: ULASAN, t: TEMUAN = [], tu: TEMUAN_UMUM = '' } = window.DATA;
 const $ = (id) => document.getElementById(id);
-
-// Urutan mengikuti daftar kategori di controller
-const TEMUAN = [
-    'Keluhan berkisar pada kode bayar yang gagal didapat dan status pajak yang tidak berubah setelah membayar.',
-    'Keluhan tajam pada input nomor rangka, verifikasi Polda yang gagal, dan proses yang ribet. Prioritas perbaikan.',
-    'Pengguna mengeluhkan pengecekan yang gagal atau data kendaraan yang tidak ditemukan.',
-    'Rating positif lebih banyak, tetapi sering berisi pertanyaan tentang langkah setelah membayar.',
-    'Mayoritas negatif: error, loading terus, keluar sendiri, atau bermasalah setelah pembaruan.',
-    'Datanya sangat sedikit, jadi belum bisa disimpulkan.',
-    'Hanya satu ulasan, jadi belum bisa disimpulkan.',
-    'Data sedikit. Sebagian pengguna meminta respons atau penjelasan dari petugas.',
-    'Terbelah: sebagian merasa terbantu, sebagian lain merasa ribet dan susah.',
-    'Kebanyakan komentar pendek dan umum tanpa menyebut fitur.',
-];
-const TEMUAN_UMUM = 'Ulasan negatif lebih dominan, terutama soal pembayaran, verifikasi data, serta error dan loading.';
 
 const STOPWORDS = new Set(('yang dan di ke dari ini itu nya saya aku tidak nih sih kok lah ya y d ga gak bisa udh sudah ud mau apa ' +
     'aplikasi ada juga untuk dengan atau kalau kalo jadi lagi pak aja saja dong buat pada sama no belum baru akan harus bagi via klo yg tak').split(' '));
 
-const WARNA = { Pos: 'bg-[#3ddc3d]', Net: 'bg-[#b0b0b0]', Neg: 'bg-[#e03b3b]' };
-const BORDER = { Pos: 'border-[#1f9d1f]', Net: 'border-[#6f6f6f]', Neg: 'border-[#a31f1f]' };
+const WARNA = { Pos: 'bg-[#3ddc3d]', Net: 'bg-[#f5c518]', Neg: 'bg-[#e03b3b]' };
+const BORDER = { Pos: 'border-[#1f9d1f]', Net: 'border-[#d4a000]', Neg: 'border-[#a31f1f]' };
 const LABEL = { Pos: 'Positif', Net: 'Netral', Neg: 'Negatif' };
 const BADGE = {
     Pos: 'bg-[#3ddc3d]/25 text-[#146c14]',
-    Net: 'bg-[#b0b0b0]/30 text-[#4a4a4a]',
+    Net: 'bg-[#f5c518]/30 text-[#856404]',
     Neg: 'bg-[#e03b3b]/20 text-[#a31f1f]',
 };
-const PILIHAN = { all: 'Semua', Pos: 'Positif', Neg: 'Negatif' };
+const PILIHAN = { all: 'Semua', Pos: 'Positif', Net: 'Netral', Neg: 'Negatif' };
 
 const state = { kategori: -1, sentimen: 'all' };
 
@@ -196,7 +180,7 @@ function renderAwan(id, list) {
 }
 
 function renderContoh(list) {
-    $('contoh').innerHTML = ['Pos', 'Neg'].filter(sesuaiSentimen).map((s) => {
+    $('contoh').innerHTML = ['Pos', 'Net', 'Neg'].filter(sesuaiSentimen).map((s) => {
         const pilihan = list
             .filter((u) => u[2] === s && u[0].length > 30)
             .sort((a, b) => Math.abs(a[0].length - 110) - Math.abs(b[0].length - 110))
