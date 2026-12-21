@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Review extends Model
 {
+    protected $table = 'analisis_ulasan';
     protected $fillable = [
         'user_id', 'text', 'rating', 'reviewed_at',
         'model', 'status', 'label', 'confidence',

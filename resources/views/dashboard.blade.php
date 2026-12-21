@@ -7,7 +7,7 @@
         $stars = max(0, min(100, ($ratingNum / 5) * 100));
         $items = [
             ['label' => 'Positif', 'key' => 'positif', 'color' => '#3ddc3d'],
-            ['label' => 'Netral', 'key' => 'netral', 'color' => '#b0b0b0'],
+            ['label' => 'Netral', 'key' => 'netral', 'color' => '#f5c518'],
             ['label' => 'Negatif', 'key' => 'negatif', 'color' => '#e03b3b'],
         ];
     @endphp
@@ -170,7 +170,7 @@
                     labels: ['Positif', 'Netral', 'Negatif'],
                     datasets: [{
                         data: [d.positif, d.netral, d.negatif],
-                        backgroundColor: ['#3ddc3d', '#b0b0b0', '#e03b3b'],
+                        backgroundColor: ['#3ddc3d', '#f5c518', '#e03b3b'],
                         borderColor: '#ffffff',
                         borderWidth: 3,
                         hoverOffset: 6
