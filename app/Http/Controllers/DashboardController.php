@@ -30,6 +30,7 @@ class DashboardController extends Controller
             'years'  => $years->all(),
             'pos'    => $series('positif'),
             'neg'    => $series('negatif'),
+            'net'    => $series('netral'),
         ];
     }
 
@@ -41,7 +42,7 @@ class DashboardController extends Controller
     // Ekspor PDF (composer require barryvdh/laravel-dompdf)
     public function export()
     {
-        return Pdf::loadView('exports.hasil', $this->data() + ['tanggal' => now()->translatedFormat('d F Y')])
-            ->download('hasil-analisis-sentimen.pdf');
+        return Pdf::loadView('exports.hasil', $this->data() + ['tanggal' => now()->locale('id')->translatedFormat('d F Y')])
+                    ->download('hasil-analisis-sentimen.pdf');
     }
 }
