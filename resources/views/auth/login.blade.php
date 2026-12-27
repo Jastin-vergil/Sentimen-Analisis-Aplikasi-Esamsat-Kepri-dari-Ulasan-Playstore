@@ -53,7 +53,7 @@
                         </span>
                         <input type="email" name="email" value="{{ old('email') }}" required autofocus
                             class="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm text-gray-700 placeholder-gray-400 shadow-sm"
-                            placeholder="Email / Username">
+                            placeholder="Email">
                     </div>
                 </div>
 

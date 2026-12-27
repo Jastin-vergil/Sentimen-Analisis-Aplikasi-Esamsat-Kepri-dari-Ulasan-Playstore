@@ -13,8 +13,8 @@ BASE_DIR = Path(__file__).resolve().parent
 
 def find_model_path() -> Path:
     candidates = [
-        BASE_DIR / "model_svm1.joblib",
-        BASE_DIR.parent / "model_svm1.joblib",
+        BASE_DIR / "model_svm.joblib",
+        BASE_DIR.parent / "model_svm.joblib",
     ]
     for path in candidates:
         if path.exists():

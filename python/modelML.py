@@ -6,7 +6,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.svm import SVC
 
-DATASET_FILE = "signal_samsat_digital_2000_labeled.csv"
+DATASET_FILE = "dataset_ulasan.csv"
 OUT_MODEL = "model_svm.joblib"
 
 # 1. Load 1 dataset

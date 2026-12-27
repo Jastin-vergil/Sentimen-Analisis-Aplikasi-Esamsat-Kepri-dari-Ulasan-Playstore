@@ -24,7 +24,6 @@
             <section class="rounded-2xl bg-[#6f8fb3] p-5 text-white shadow-sm">
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-lg font-semibold">Analisis Teks</h2>
-                    <span class="rounded-full bg-white/20 px-3 py-1 text-xs font-medium">Hasil tidak disimpan</span>
                 </div>
 
                 <label for="text" class="mb-1 block text-sm">Masukkan Ulasan</label>
@@ -53,7 +52,7 @@
             {{-- CSV --}}
             <section class="rounded-2xl bg-[#8fb8e8] p-5 text-[#14233b] shadow-sm">
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-lg font-semibold">Unggah CSV</h2>
+                    <h2 class="text-lg font-semibold">Unggah Dataset</h2>
                 </div>
                 <button id="csv" type="button"
                     class="inline-flex items-center gap-2 rounded-full bg-[#14233b] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#14233b]/20 transition hover:bg-[#1d3557] focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-60">
@@ -187,8 +186,7 @@
                     <div class="mt-2 mb-5">
                         <span class="inline-block rounded-full px-5 py-2 text-lg font-bold uppercase tracking-wide text-[#14233b]" style="background:${bg}">${lbl || '-'}</span>
                     </div>
-                    ${confHtml}
-                    <p class="mt-4 text-xs text-[#14233b]/60">Hasil ini tidak disimpan ke database.</p>`);
+                    ${confHtml}`);
             } catch (e) {
                 console.error(e);
                 center('!', 'Terjadi kesalahan', 'Koneksi ke server terputus. Pastikan server Laravel dan API Python (port 5001) berjalan.');
