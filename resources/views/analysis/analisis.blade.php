@@ -1,117 +1,100 @@
 @extends('layouts.sidebar')
 @section('title', 'Analisis per Fitur')
 @section('content')
-    <div class="font-sans antialiased text-[#14233b]">
-        <div class="mb-6">
-            <h1 class="text-3xl font-bold tracking-tight text-[#14233b]">Analisis per Fitur</h1>
-            <div id="ringkasan" class="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium text-[#14233b]"></div>
+    <div class="space-y-5 font-sans text-[#14233b] antialiased">
+        <header>
+            <h1 class="text-3xl font-bold tracking-tight">Analisis per Fitur</h1>
+            <div id="ringkasan" class="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium"></div>
+        </header>
+
+        {{-- Filter: tetap terlihat saat halaman digulir --}}
+        <section class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#8fb8e8] shadow-sm p-4">
+            <div class="flex items-center gap-3">
+                <label for="kategori" class="text-sm font-semibold">Fitur</label>
+                <select id="kategori"
+                    class="min-w-56 rounded-xl border-0 bg-white px-4 py-2.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14233b]"></select>
+            </div>
+            <div id="sentimen" class="flex rounded-full bg-white/60 p-1" role="group" aria-label="Filter sentimen"></div>
+        </section>
+
+        {{-- Angka utama --}}
+        <section id="analisis-sentimen" class="space-y-4 rounded-2xl bg-[#8fb8e8] shadow-sm p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-lg font-semibold">Analisis sentimen</h2>
+                <span id="status-sentimen"></span>
+            </div>
+            <div id="kpi-sentimen" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
+        </section>
+
+        {{-- Proporsi dan rating --}}
+        <div class="grid gap-5 lg:grid-cols-2">
+            <section class="rounded-2xl bg-[#8fb8e8] shadow-sm p-5">
+                <h2 class="mb-4 text-base font-semibold">Proporsi sentimen</h2>
+                <div class="rounded-xl bg-white/90 p-4">
+                <div id="proporsi-bar" class="flex h-5 w-full overflow-hidden rounded-full bg-slate-200"></div>
+                <p id="proporsi-label" class="mt-3 text-sm font-medium tabular-nums text-slate-600"></p>
+                </div>
+            </section>
+            <section class="rounded-2xl bg-[#8fb8e8] shadow-sm p-5">
+                <h2 class="mb-3 text-base font-semibold">Distribusi rating bintang</h2>
+                <div id="distribusi-rating" class="space-y-1.5 rounded-xl bg-white/90 p-4"></div>
+            </section>
         </div>
 
-        <div class="space-y-5">
-            {{-- Filter --}}
-            <section class="flex flex-wrap items-center gap-3 rounded-2xl bg-[#8fb8e8] p-4 shadow-sm">
-                <label for="kategori" class="text-sm font-semibold tracking-wide text-[#14233b]">Fitur</label>
-                <select id="kategori"
-                    class="min-w-56 rounded-xl border-0 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14233b]"></select>
-
-                <span class="ml-auto hidden text-sm font-semibold tracking-wide text-[#14233b] sm:inline">Sentimen</span>
-                <div id="sentimen" class="flex rounded-full bg-white/60 p-1" role="group" aria-label="Filter sentimen"></div>
-            </section>
-
-            {{-- Analisis Sentimen --}}
-            <section id="analisis-sentimen" class="rounded-2xl bg-[#8fb8e8] p-5 shadow-sm">
-                <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-lg font-semibold tracking-tight text-[#14233b]">Analisis sentimen</h2>
-                    <span id="status-sentimen" class="rounded-full bg-white/70 px-3 py-1 text-xs font-semibold tracking-wide text-[#14233b]"></span>
-                </div>
-
-                {{-- Kartu KPI --}}
-                <div id="kpi-sentimen" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
-
-                {{-- Proporsi Sentimen --}}
-                <div class="mt-4 rounded-xl bg-white/90 p-4">
-                    <div class="mb-2 flex items-center justify-between text-xs font-semibold text-[#14233b]">
-                        <span class="uppercase tracking-wider text-slate-600">Proporsi sentimen</span>
-                        <span id="proporsi-label" class="tabular-nums text-[#14233b]"></span>
-                    </div>
-                    <div id="proporsi-bar" class="flex h-4 w-full overflow-hidden rounded-full bg-slate-200"></div>
-                </div>
-
-                {{-- Narasi & Distribusi Rating --}}
-                <div class="mt-4 grid gap-4 md:grid-cols-2">
-                    <div class="rounded-xl bg-[#dceaf9] p-4">
-                        <h3 class="mb-1.5 text-sm font-semibold text-[#14233b]">Ringkasan analisis</h3>
-                        <p id="narasi-sentimen" class="text-sm leading-relaxed text-[#14233b]/90"></p>
-
-                        {{-- Detail Keluhan Dominan --}}
-                        <div id="detail-keluhan" class="mt-3 hidden border-t border-[#14233b]/15 pt-3">
-                            <p class="mb-1.5 text-xs font-bold uppercase tracking-wider text-[#a31f1f]">Keluhan dominan</p>
-                            <div id="tag-keluhan" class="mb-2 flex flex-wrap gap-1.5"></div>
-                            <p id="deskripsi-keluhan" class="text-xs leading-relaxed text-[#14233b]/90"></p>
-                        </div>
-                    </div>
-                    <div class="rounded-xl bg-white/90 p-4">
-                        <h3 class="mb-2 text-sm font-semibold text-[#14233b]">Distribusi rating bintang</h3>
-                        <div id="distribusi-rating" class="space-y-1.5"></div>
-                    </div>
-                </div>
-            </section>
-
-            {{-- Grafik --}}
-            <section class="rounded-2xl bg-[#8fb8e8] p-5 shadow-sm">
-                <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-lg font-semibold tracking-tight text-[#14233b]">Sentimen per kategori</h2>
-                    <div class="flex items-center gap-4 text-xs font-medium text-[#14233b]">
+        {{-- Grafik dan ringkasan --}}
+        <div class="grid items-start gap-5 xl:grid-cols-5">
+            <section class="rounded-2xl bg-[#8fb8e8] shadow-sm p-5 xl:col-span-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-semibold">Sentimen per kategori</h2>
+                    <div class="flex items-center gap-4 text-xs font-medium">
                         <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#3ddc3d]"></span>Positif</span>
                         <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#f5c518]"></span>Netral</span>
                         <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#e03b3b]"></span>Negatif</span>
                     </div>
                 </div>
-                <p class="mb-3 text-xs leading-relaxed text-[#14233b]/75">Panjang batang menunjukkan jumlah ulasan. Klik untuk memilih fitur.</p>
+                <p class="mb-3 mt-1 text-xs text-[#14233b]/75">Panjang batang menunjukkan jumlah ulasan. Klik untuk memilih fitur.</p>
                 <div id="grafik" class="space-y-1 rounded-xl bg-white/90 p-3"></div>
             </section>
 
-            {{-- Wordcloud --}}
-            <div id="awan" class="grid gap-5 md:grid-cols-2">
-                <section id="kotak-pos" class="rounded-2xl bg-[#8fb8e8] p-5 shadow-sm">
-                    <h2 class="mb-3 flex items-center gap-2 text-lg font-semibold tracking-tight text-[#14233b]">
-                        <span class="h-3 w-3 rounded-full bg-[#3ddc3d]"></span>Kata paling sering: positif
-                    </h2>
-                    <div id="awan-pos"
-                        class="flex min-h-48 flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-xl bg-white/90 p-4 text-[#146c14]"></div>
-                </section>
-                <section id="kotak-neg" class="rounded-2xl bg-[#8fb8e8] p-5 shadow-sm">
-                    <h2 class="mb-3 flex items-center gap-2 text-lg font-semibold tracking-tight text-[#14233b]">
-                        <span class="h-3 w-3 rounded-full bg-[#e03b3b]"></span>Kata paling sering: negatif
-                    </h2>
-                    <div id="awan-neg"
-                        class="flex min-h-48 flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-xl bg-white/90 p-4 text-[#a31f1f]"></div>
-                </section>
-            </div>
-
-            {{-- Contoh --}}
-            <section class="rounded-2xl bg-[#8fb8e8] p-5 shadow-sm">
-                <h2 class="mb-3 text-lg font-semibold tracking-tight text-[#14233b]">Contoh ulasan representatif</h2>
-                <div id="contoh" class="grid gap-5 md:grid-cols-2"></div>
-            </section>
-
-            {{-- Daftar --}}
-            <section class="rounded-2xl bg-[#8fb8e8] p-5 shadow-sm">
-                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-lg font-semibold tracking-tight text-[#14233b]">Semua ulasan terfilter</h2>
-                    <span id="jumlah" class="rounded-full bg-white/60 px-3 py-1 text-xs font-semibold tabular-nums text-[#14233b]"></span>
+            <section class="rounded-2xl bg-[#8fb8e8] shadow-sm p-5 xl:col-span-2">
+                <h2 class="mb-2 text-base font-semibold">Ringkasan analisis</h2>
+                <p id="narasi-sentimen" class="rounded-xl bg-[#dceaf9] p-4 text-sm leading-relaxed"></p>
+                <div id="detail-keluhan" class="mt-4 hidden rounded-xl bg-white p-4">
+                    <h3 class="mb-2 text-sm font-semibold text-[#a31f1f]">Keluhan dominan</h3>
+                    <div id="tag-keluhan" class="mb-2 flex flex-wrap gap-1.5"></div>
+                    <p id="deskripsi-keluhan" class="text-xs leading-relaxed"></p>
                 </div>
-                <div class="relative">
-                    <svg class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" viewBox="0 0 24 24"
-                        fill="currentColor" aria-hidden="true">
-                        <path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 109.5 16a6.5 6.5 0 004.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 110-9 4.5 4.5 0 010 9z" />
-                    </svg>
-                    <input id="cari" placeholder="Cari kata…" aria-label="Cari kata"
-                        class="w-full rounded-xl border-0 bg-white py-2.5 pl-11 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14233b]">
-                </div>
-                <div id="daftar" class="mt-3 max-h-96 space-y-2 overflow-auto rounded-xl bg-white/90 p-3"></div>
             </section>
         </div>
+
+        {{-- Wordcloud --}}
+        <div id="awan" class="grid gap-5 md:grid-cols-2">
+            <section id="kotak-pos" class="rounded-2xl bg-[#8fb8e8] shadow-sm p-5">
+                <h2 class="mb-3 flex items-center gap-2 text-base font-semibold"><span class="h-3 w-3 rounded-full bg-[#3ddc3d]"></span>Kata paling sering: positif</h2>
+                <div id="awan-pos" class="rounded-xl bg-white/90 p-4 flex min-h-48 flex-wrap content-center items-center justify-center gap-x-4 gap-y-1 text-[#146c14]"></div>
+            </section>
+            <section id="kotak-neg" class="rounded-2xl bg-[#8fb8e8] shadow-sm p-5">
+                <h2 class="mb-3 flex items-center gap-2 text-base font-semibold"><span class="h-3 w-3 rounded-full bg-[#e03b3b]"></span>Kata paling sering: negatif</h2>
+                <div id="awan-neg" class="rounded-xl bg-white/90 p-4 flex min-h-48 flex-wrap content-center items-center justify-center gap-x-4 gap-y-1 text-[#a31f1f]"></div>
+            </section>
+        </div>
+
+        {{-- Contoh ulasan: kolom menyesuaikan filter --}}
+        <section class="rounded-2xl bg-[#8fb8e8] shadow-sm p-5">
+            <h2 class="mb-3 text-base font-semibold">Contoh ulasan representatif</h2>
+            <div id="contoh" class="rounded-xl bg-white/90 p-4 grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] items-start gap-4"></div>
+        </section>
+
+        {{-- Semua ulasan --}}
+        <section class="rounded-2xl bg-[#8fb8e8] shadow-sm p-5">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-semibold">Semua ulasan terfilter</h2>
+                <span id="jumlah" class="rounded-full bg-white/60 px-3 py-1 text-xs font-semibold tabular-nums"></span>
+            </div>
+            <input id="cari" placeholder="Cari kata…" aria-label="Cari kata"
+                class="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14233b]">
+            <div id="daftar" class="mt-3 max-h-96 space-y-2 overflow-auto rounded-xl bg-white/90 p-3"></div>
+        </section>
     </div>
 @endsection
 
