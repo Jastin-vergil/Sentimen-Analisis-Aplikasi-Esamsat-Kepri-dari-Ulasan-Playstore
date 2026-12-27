@@ -13,8 +13,8 @@ BASE_DIR = Path(__file__).resolve().parent
 
 def find_model_path() -> Path:
     candidates = [
-        BASE_DIR / "model_svm2.joblib",
-        BASE_DIR.parent / "model_svm2.joblib",
+        BASE_DIR / "model_svm1.joblib",
+        BASE_DIR.parent / "model_svm1.joblib",
     ]
     for path in candidates:
         if path.exists():
@@ -34,12 +34,22 @@ app = FastAPI(
 )
 
 STOPWORDS_ID = {
-    "yang", "dan", "di", "ke", "dari", "ini", "itu", "nya", "saya", "aku",
-    "tidak", "nih", "sih", "kok", "lah", "ya", "y", "d", "ga", "gak", "bisa",
-    "udh", "sudah", "ud", "mau", "apa", "aplikasi", "ada", "juga", "untuk",
-    "dengan", "atau", "kalau", "kalo", "jadi", "lagi", "pak", "aja", "saja",
-    "dong", "buat", "pada", "sama", "no", "belum", "baru", "akan", "harus",
-    "bagi", "via", "klo", "yg", "tak", "bgt", "banget",
+   "yang", "yg", "dan", "di", "ke", "dari", "ini", "itu", "untuk", "utk",
+    "dengan", "dgn", "pada", "adalah", "atau", "juga", "aja", "saja", "sudah",
+    "udah", "udh", "bs", "mau", "akan", "ada", "nya", "saya", "aku", "kami",
+    "kita", "anda", "kalian", "bapak", "ibu", "pak", "bu", "min", "admin",
+    "kak", "bang", "mas", "mbak", "tolong", "mohon", "dong", "deh", "sih",
+    "lah", "kan", "kok", "lagi", "lg", "banget", "bgt", "sekali", "sangat",
+    "terlalu", "lebih", "sampai", "sampe", "kalau", "kalo", "klo", "karena",
+    "krn", "tapi", "tetapi", "tp", "padahal", "cuma", "cm", "hanya", "harus",
+    "hrs", "buat", "bt", "jd", "jadi", "pas", "saat", "ketika", "masih", "msh",
+    "terus", "trs", "semua", "banyak", "bikin", "apa", "gimana", "bagaimana",
+    "kenapa", "knp", "dapat", "dpt", "pake", "pakai", "perlu", "langsung",
+    "ya", "yah", "iya", "ni", "nih", "tuh", "gitu", "kayak", "seperti", "dll",
+    "dsb", "stlh", "setelah", "sebelum", "sblm", "hari", "jam", "minggu",
+    "bulan", "tahun", "kali", "ajaib", "pun", "per", "para", "oleh", "antara",
+    "agar", "supaya", "memang", "mmg", "emang", "malah", "tetap", "ttp",
+    "sendiri", "sini", "situ"
 }
 
 

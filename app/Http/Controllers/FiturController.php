@@ -14,8 +14,6 @@ class FiturController extends Controller
         'Cek info pajak & kendaraan' => 'cek|check|info|njkb|tagih|tunggak',
         'Pengesahan STNK' => 'stnk|sah|pengesahan|kesah|bpkb|tbpkb|skpd|cetak|struk|bukti',
         'Error, loading & server' => 'error|eror|loading|lemot|lambat|server|ganggu|keluar|kluar|buka|crash|force close|bug|update',
-        'Antrean' => 'antr[ie]',
-        'Notifikasi' => 'notif|sms|email|pemberitahuan',
         'Layanan bantuan & respons' => 'admin|respon|cs|layan|hubung|telp|tolong jawab',
         'Kemudahan & tampilan' => 'mudah|praktis|bantu|simpel|simple|ribet|susah|sulit|tampil|bagus|mantap|mantab',
     ];
