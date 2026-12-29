@@ -1,4 +1,6 @@
+import os
 import joblib
+import os
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
@@ -6,7 +8,8 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.svm import SVC
 
-DATASET_FILE = "dataset_ulasan.csv"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATASET_FILE = os.path.join(BASE_DIR, 'data_training_model.csv')
 OUT_MODEL = "model_svm.joblib"
 
 # 1. Load 1 dataset
