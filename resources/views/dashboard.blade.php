@@ -18,14 +18,6 @@
             <h1 class="text-3xl font-bold text-[#14233b]">Dashboard</h1>
             <p class="mt-1 text-base text-[#14233b]/70">Ringkasan sentimen ulasan aplikasi eSamsat Kepri di Play Store.</p>
         </div>
-        <a href="{{ route('dashboard.export') }}"
-            class="group inline-flex items-center gap-2 rounded-full bg-[#14233b] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#14233b]/20 transition hover:bg-[#1d3557] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8fb8e8] focus-visible:ring-offset-2">
-            <svg class="h-4 w-4 transition group-hover:translate-y-0.5" viewBox="0 0 24 24" fill="currentColor"
-                aria-hidden="true">
-                <path d="M12 16l-5-5h3V4h4v7h3l-5 5zM5 18h14v2H5v-2z" />
-            </svg>
-            Unduh Hasil Analisis
-        </a>
     </div>
 
     <div class="grid gap-5 lg:grid-cols-3">

@@ -49,21 +49,6 @@
                 </div>
             </section>
 
-            {{-- CSV --}}
-            <section class="rounded-2xl bg-[#8fb8e8] p-5 text-[#14233b] shadow-sm">
-                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-lg font-semibold">Unggah Dataset</h2>
-                </div>
-                <button id="csv" type="button"
-                    class="inline-flex items-center gap-2 rounded-full bg-[#14233b] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#14233b]/20 transition hover:bg-[#1d3557] focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-60">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M12 3l5 5h-3v6h-4V8H7l5-5zM5 18h14v2H5v-2z" />
-                    </svg>
-                    Pilih file CSV
-                </button>
-                <span class="ml-2 text-xs">Maks. 2 MB</span>
-                <input id="file" type="file" accept=".csv,text/csv" class="hidden">
-            </section>
         </div>
 
         {{-- Kolom kanan: hasil --}}
@@ -195,21 +180,6 @@
 
         // ===== Unggah CSV (disimpan) =====
         $('csv').onclick = () => $('file').click();
-        $('file').onchange = async () => {
-            const f = $('file').files[0]; if (!f) return;
-            const fd = new FormData(); fd.append('file', f); fd.append('model', $('model').value);
-            busy(true); loading('Mengunggah CSV...');
-            try {
-                const r = await post('{{ route('analysis.csv') }}', fd, false);
-                const d = await r.json();
-                if (!r.ok) return center('!', 'Terjadi kesalahan', d.message || 'File CSV tidak valid (maks. 2 MB).');
-                box(`
-                    <div class="mb-3 grid h-12 w-12 place-items-center rounded-full bg-[#3ddc3d]/20 text-xl font-bold text-[#14233b]">✓</div>
-                    <p class="text-base font-semibold">${d.count} ulasan diunggah.</p>
-                    <p class="mt-1 text-sm">Sedang diproses worker. Lihat hasilnya di menu <a class="font-semibold underline" href="{{ route('reviews') }}">Ulasan</a> dan Dashboard.</p>`);
-            } catch (e) {
-                center('!', 'Terjadi kesalahan', 'Unggahan gagal. Coba lagi.');
-            } finally { busy(false); $('file').value = ''; }
-        };
+ 
     </script>
 @endpush
