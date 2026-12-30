@@ -10,6 +10,7 @@ class TextCleaner
         'bgt' => 'banget', 'krn' => 'karena', 'tp' => 'tapi', 'aja' => 'saja', 'apk' => 'aplikasi',
         'apl' => 'aplikasi', 'blm' => 'belum', 'bs' => 'bisa', 'bisa2' => 'bisa', 'trs' => 'terus',
         'dr' => 'dari', 'jd' => 'jadi', 'sy' => 'saya', 'gw' => 'saya', 'gue' => 'saya',
+        'ngk' => 'tidak', 'nda' => 'tidak', 'bsa' => 'bisa', 'tpi' => 'tapi', 'skrng' => 'sekarang',
     ];
 
     private const STOPWORDS = [
@@ -22,6 +23,13 @@ class TextCleaner
         // sengaja TIDAK memasukkan 'tidak', karena penting untuk sentimen negatif
     ];
 
+        private static $stemmer;
+
+    private static function stemmer()
+    {
+        return self::$stemmer ??= (new \Sastrawi\Stemmer\StemmerFactory())->createStemmer();
+    }
+
     public static function tokens(?string $text): array
     {
         $t = mb_strtolower($text ?? '');
@@ -33,7 +41,7 @@ class TextCleaner
         foreach (preg_split('/\s+/', $t, -1, PREG_SPLIT_NO_EMPTY) as $w) {
             $w = self::SLANG[$w] ?? $w;
             if (mb_strlen($w) < 3 || in_array($w, self::STOPWORDS, true)) continue;
-            $out[] = $w;
+            $out[] = self::stemmer()->stem($w);
         }
         return $out;
     }
