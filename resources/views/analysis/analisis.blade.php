@@ -105,8 +105,36 @@ window.DATA = {{ Illuminate\Support\Js::from($data) }};
 const { c: KATEGORI, r: ULASAN } = window.DATA;
 const $ = (id) => document.getElementById(id);
 
-const STOPWORDS = new Set(('yang dan di ke dari ini itu nya saya aku tidak nih sih kok lah ya y d ga gak bisa udh sudah ud mau apa ' +
-    'aplikasi ada juga untuk dengan atau kalau kalo jadi lagi pak aja saja dong buat pada sama no belum baru akan harus bagi via klo yg tak').split(' '));
+const STOPWORDS = new Set((
+    'yang yg dan di ke dari dr ini itu untuk utk dengan dgn pada adalah atau juga jg ada nya ny nyaa ' +
+    'saya sy sya aku ku kami kita anda kalian bisa bs bsa tidak tdk tak gak ga gk g ngk ngak ngga nda ' +
+    'mau akan sudah sdh udah udh uda ud dah belum blom baru br harus hrs harusnya mesti seharusnya ' +
+    'buat bt jadi jd kalau kalo klo klu karena krn krna karna tapi tetapi tp tpi padahal cuma cm hanya ' +
+    'lagi lg terus trs trus malah sekarang skrng setelah stlh sebelum sblm sebelumnya selanjutnya ' +
+    'sama ama biar supaya agar pas saat ketika masih msh apa apakah apalagi kenapa knp gimana bagaimana ' +
+    'gini gitu berapa mana kemana kok lah la sih nih ni tuh dong deh ya yah iya ja aj aja saja pun per ' +
+    'para no d y e n t an lebih sangat sgt sekali banget bgt amat terlalu dulu lalu tadi mending langsung ' +
+    'sesuai waktu hari tahun kali semua smua banyak byk beberapa setiap tiap segala lain memang mmg emang ' +
+    'tetap ttp sedang pernah mungkin pasti bukan sendiri dalam atas bawah depan belakang luar terkait ' +
+    'tersebut bahwa serta misal apabila jika jgn kepada pihak orang masyarakat warga kawan selamat siang ' +
+    'alhamdulillah digunakan gunakan pakai pake dipakai lewat lwt coba nyoba dicoba mencoba kasih memberi ' +
+    'melalui melakukan dilakukan lakukan mendapatkan dapat dibuat bikin punya ambil beli tinggal masuk keluar ' +
+    'buka isi cari lihat tulis dibaca virus meraja minta datang kerja tanya bertanya komen tau katanya telah akhirnya ' +
+    'kembali cukup kurang selalu sering makin semakin segera pertama terakhir awal ujung rata besar beda ' +
+    'berbeda bagian hasil detail hal pak bu bapak ibu min admin kak bang mas mbak boss mohon tolong maaf ' +
+    'permisi izin ijin pls please becus nama mulu plat lama buang berguna digit guna hapus tolol terjadi ' +
+    'update njkb saran terima terimakasih aplikasi aplikasinya apk app esamsat samsat kepri it ' +
+    'bayar pajak pembayaran pelayanan proses denda tempo jatuh data info kantor kendaraan kode ktp motor ' +
+    'nomor online pemerintah polda rangka stnk cek akses indomaret skpd pengiriman dikirim kerumah penyesuaian ' +
+    'perlu boleh masa kena sampai seperti semoga pakailah utamakan diperbaharui corona pendemi pandemi new normal juni dipaksakan ' +
+    'byar dgunakan ksih trima blng kemaren lela biaya syarat budidayakan melacak real ' +
+    'kan ingin giliran negara bermotor terdaftar masukin ngecek oon parah tengah ajalah bawaan daerah dana ' +
+    'diletakkan angka bintang gagu jelas nilai bni foto ketik pemilik aalagiklo bodoh berfungsi eror error ' +
+    'payah nggak muter mudah perbaikan persulit sekelas alamat makan malu masukan masukkan pemda post ' +
+    'tanjungpinang tertera upgrade ' +
+    'button home interfacenya jaraknya jual kadang kemudahan klik menit nak senang tampilan ' +
+    'akhir apaan bulan dipake fitur dipersulit keterangan liat memasukan pajaknya setahun solusinya'
+).split(/\s+/));
 
 const WARNA = { Pos: 'bg-[#3ddc3d]', Net: 'bg-[#f5c518]', Neg: 'bg-[#e03b3b]' };
 const BORDER = { Pos: 'border-[#1f9d1f]', Net: 'border-[#d4a000]', Neg: 'border-[#a31f1f]' };
@@ -140,7 +168,7 @@ const kartu = (u, tampilBadge = false) => `
 function ambilKataNegatif(ulasanNegatif, batas = 5) {
     const frek = {};
     ulasanNegatif.forEach((u) => {
-        new Set(u[4].split(/\s+/)).forEach((kata) => {
+        new Set(String(u[4] || '').toLowerCase().split(/\s+/)).forEach((kata) => {
             if (kata.length > 2 && !STOPWORDS.has(kata)) {
                 frek[kata] = (frek[kata] || 0) + 1;
             }
@@ -149,6 +177,43 @@ function ambilKataNegatif(ulasanNegatif, batas = 5) {
     return Object.entries(frek)
         .sort((a, b) => b[1] - a[1])
         .slice(0, batas);
+}
+
+function hitungFrekuensi(list) {
+    const frek = {};
+    list.forEach((u) => {
+        new Set(String(u[4] || '').toLowerCase().split(/\s+/)).forEach((kata) => {
+            if (kata.length > 2 && !STOPWORDS.has(kata)) {
+                frek[kata] = (frek[kata] || 0) + 1;
+            }
+        });
+    });
+    return frek;
+}
+
+function renderAwanSentimen(id, listUtama, listLawan) {
+    const frekUtama = hitungFrekuensi(listUtama);
+    const frekLawan = hitungFrekuensi(listLawan);
+
+    const skor = Object.entries(frekUtama)
+        .map(([kata, n]) => {
+            const nLawan = frekLawan[kata] || 0;
+            const total = n + nLawan;
+            const dominasi = n / total;
+            return { kata, n, dominasi, bobot: n * dominasi };
+        })
+        .filter((x) => x.dominasi >= 0.65)
+        .sort((a, b) => b.bobot - a.bobot)
+        .slice(0, 30);
+
+    const maks = skor[0]?.n || 1;
+
+    $(id).innerHTML = skor
+        .sort((a, b) => a.kata.localeCompare(b.kata))
+        .map(({ kata, n }) =>
+            `<span title="${n} ulasan" class="font-semibold leading-tight tracking-tight" style="font-size:${14 + 26 * Math.sqrt(n / maks)}px;opacity:${0.55 + 0.45 * Math.sqrt(n / maks)}">${escapeHtml(kata)}</span>`
+        )
+        .join('') || kosong('Belum ada kata khas.');
 }
 
 function renderRingkasan(list) {
@@ -343,21 +408,6 @@ function renderGrafik() {
     }).join('');
 }
 
-function renderAwan(id, list) {
-    const frekuensi = {};
-    list.forEach((u) => new Set(u[4].split(/\s+/)).forEach((kata) => {
-        if (kata.length > 1 && !STOPWORDS.has(kata)) frekuensi[kata] = (frekuensi[kata] || 0) + 1;
-    }));
-
-    const teratas = Object.entries(frekuensi).sort((a, b) => b[1] - a[1]).slice(0, 35);
-    const maks = teratas[0]?.[1] || 1;
-
-    $(id).innerHTML = teratas
-        .sort((a, b) => a[0].localeCompare(b[0]))
-        .map(([kata, n]) => `<span title="${n} ulasan" class="font-semibold leading-tight tracking-tight" style="font-size:${14 + 26 * Math.sqrt(n / maks)}px;opacity:${0.55 + 0.45 * Math.sqrt(n / maks)}">${escapeHtml(kata)}</span>`)
-        .join('') || kosong('Belum ada ulasan.');
-}
-
 function renderContoh(list) {
     $('contoh').innerHTML = ['Pos', 'Net', 'Neg'].filter(sesuaiSentimen).map((s) => {
         const pilihan = list
@@ -384,14 +434,20 @@ function render() {
     $('kategori').value = state.kategori;
     renderRingkasan(list);
     renderAnalisisSentimen(list);
+
+    $('awan').classList.toggle('hidden', state.sentimen === 'Net');
     $('kotak-pos').hidden = state.sentimen === 'Neg' || state.sentimen === 'Net';
     $('kotak-neg').hidden = state.sentimen === 'Pos' || state.sentimen === 'Net';
     $('awan').classList.toggle('md:grid-cols-2', state.sentimen === 'all');
 
     renderTombol();
     renderGrafik();
-    renderAwan('awan-pos', list.filter((u) => u[2] === 'Pos'));
-    renderAwan('awan-neg', list.filter((u) => u[2] === 'Neg'));
+
+    const listPos = list.filter((u) => u[2] === 'Pos');
+    const listNeg = list.filter((u) => u[2] === 'Neg');
+    renderAwanSentimen('awan-pos', listPos, listNeg);
+    renderAwanSentimen('awan-neg', listNeg, listPos);
+
     renderContoh(list);
     renderDaftar();
 }
@@ -412,7 +468,8 @@ $('sentimen').addEventListener('click', (e) => {
 $('grafik').addEventListener('click', (e) => {
     const tombol = e.target.closest('button');
     if (!tombol) return;
-    state.kategori = Number(tombol.dataset.id);
+    const id = Number(tombol.dataset.id);
+    state.kategori = state.kategori === id ? -1 : id;
     render();
 });
 $('cari').addEventListener('input', renderDaftar);

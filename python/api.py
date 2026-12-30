@@ -126,6 +126,7 @@ def predict_texts(
         results.append(
             {
                 "text": cleaned_texts[i],
+                "clean_text": bersihkan_teks(cleaned_texts[i]),  # <-- tambahkan baris ini
                 "label": normalize_label(label, lowercase),
                 "raw_label": normalize_label(str(raw_pred), lowercase),
                 "best_score": round(best_score, 4) if best_score is not None else None,
