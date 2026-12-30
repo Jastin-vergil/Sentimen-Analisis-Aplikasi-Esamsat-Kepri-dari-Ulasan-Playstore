@@ -9,4 +9,14 @@
 
 @theme {
     --font-sans: 'Inter', sans-serif;
+     /* teks isi: 20px */
+    --text-xs: 20px;
+    --text-sm: 20px;
+    --text-base: 20px;
+    --text-lg: 20px;
+    /* judul: 22-24px */
+    --text-xl: 22px;
+    --text-2xl: 24px;
+    --text-3xl: 24px;
+    --text-4xl: 24px;
 }
