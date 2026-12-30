@@ -14,9 +14,9 @@
     @php
         // [nama route, label, ikon]
         $menu = [
-            ['dashboard', 'Dashboard', 'bi-grid-1x2-fill'],
-            ['analysis', 'Prediksi Sentimen', 'bi-cpu-fill'],
-            ['features', 'Analisis Fitur', 'bi-pie-chart-fill'],
+            ['dashboard', 'Dashboard', 'layout-dashboard'],
+            ['analysis', 'Prediksi Sentimen', 'scan-text'],
+            ['features', 'Analisis Fitur', 'sliders-horizontal'],
         ];
     @endphp
 
@@ -38,7 +38,7 @@
                         @php $aktif = request()->routeIs($route); @endphp
                         <a href="{{ route($route) }}" @if ($aktif) aria-current="page" @endif
                            class="group flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition {{ $aktif ? 'bg-[#8fb8e8] font-semibold text-[#14233b] shadow-md' : 'text-white/80 hover:bg-white/10 hover:text-white' }}">
-                            <i class="bi {{ $icon }} text-lg transition group-hover:scale-110"></i>
+                            <i data-lucide="{{ $icon }}" class="h-6 w-6 shrink-0 transition group-hover:scale-110"></i>
                             {{ $label }}
                         </a>
                     @endif
@@ -71,6 +71,9 @@
 @else
     @yield('content')
 @endauth
+
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>lucide.createIcons();</script>
 
 @stack('scripts')
 </body>
