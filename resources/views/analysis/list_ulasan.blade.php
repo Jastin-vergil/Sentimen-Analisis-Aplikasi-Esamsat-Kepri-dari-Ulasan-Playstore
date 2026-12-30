@@ -46,6 +46,12 @@
                     <span class="rounded-full border px-3 py-0.5 text-[12px] font-semibold uppercase text-slate-900 {{ $badge }}">{{ $r->label }}</span>
                 </div>
                 <p class="mt-1 text-l text-slate-900">{{ $r->text }}</p>
+
+                        @if ($r->clean_text)
+                    <p class="mt-2 border-t border-slate-900/10 pt-2 text-sm text-slate-700">
+                        <span class="font-semibold">Hasil preprocessing:</span> {{ $r->clean_text }}
+                    </p>
+                @endif
             </article>
         @empty
             <div class="rounded-2xl bg-[#8fb8e8] py-12 text-center text-sm">
