@@ -65,7 +65,80 @@
                     <i class="bi bi-check-circle-fill text-[#1f9d1f]"></i> {{ session('ok') }}
                 </div>
             @endif
-            @yield('content')
+
+            {{-- Skeleton: Dashboard --}}
+            <div data-skeleton="/dashboard" class="hidden animate-pulse space-y-5">
+                <div class="h-8 w-64 rounded-full bg-white/70"></div>
+                <div class="grid gap-5 lg:grid-cols-3">
+                    <div class="h-40 rounded-2xl bg-[#8fb8e8]"></div>
+                    <div class="h-40 rounded-2xl bg-[#8fb8e8]"></div>
+                    <div class="h-40 rounded-2xl bg-[#dcebff]"></div>
+                    <div class="h-64 rounded-2xl bg-[#8fb8e8] lg:col-span-2"></div>
+                    <div class="h-72 rounded-2xl bg-[#8fb8e8] lg:col-span-3"></div>
+                </div>
+            </div>
+
+            {{-- Skeleton: Prediksi Sentimen --}}
+            <div data-skeleton="/analisis" class="hidden animate-pulse space-y-5">
+                <div class="h-10 w-96 max-w-full rounded-full bg-white/70"></div>
+                <div class="grid gap-5 lg:grid-cols-5">
+                    <div class="space-y-5 lg:col-span-3">
+                        <div class="h-32 rounded-2xl bg-[#6f8fb3]"></div>
+                        <div class="h-[28rem] rounded-2xl bg-[#6f8fb3]"></div>
+                    </div>
+                    <div class="h-60 rounded-2xl bg-[#dceaf9] lg:col-span-2"></div>
+                </div>
+            </div>
+
+            {{-- Skeleton: Analisis Fitur --}}
+            <div data-skeleton="/analisis-fitur" class="hidden animate-pulse space-y-5">
+                {{-- Judul dan badge jumlah --}}
+                <div class="space-y-3">
+                    <div class="h-8 w-48 rounded-full bg-white/70"></div>
+                    <div class="flex flex-wrap gap-2">
+                        <div class="h-9 w-32 rounded-full bg-[#14233b]/30"></div>
+                        <div class="h-9 w-32 rounded-full bg-white/70"></div>
+                        <div class="h-9 w-28 rounded-full bg-white/70"></div>
+                        <div class="h-9 w-36 rounded-full bg-white/70"></div>
+                    </div>
+                </div>
+                
+                {{-- Filter --}}
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#8fb8e8] p-4">
+                    <div class="h-11 w-80 max-w-full rounded-xl bg-white/80"></div>
+                    <div class="h-11 w-96 max-w-full rounded-full bg-white/60"></div>
+                </div>
+                
+                {{-- Analisis sentimen --}}
+                <div class="space-y-4 rounded-2xl bg-[#8fb8e8] p-5">
+                    <div class="flex justify-between gap-3">
+                        <div class="h-8 w-48 rounded-full bg-white/60"></div>
+                        <div class="h-8 w-64 rounded-full bg-white/60"></div>
+                    </div>
+                    <div class="grid gap-3 lg:grid-cols-4">
+                        <div class="h-32 rounded-xl bg-white/80"></div>
+                        <div class="h-32 rounded-xl bg-white/80"></div>
+                        <div class="h-32 rounded-xl bg-white/80"></div>
+                        <div class="h-32 rounded-xl bg-white/80"></div>
+                    </div>
+                </div>
+                
+                {{-- Proporsi dan rating --}}
+                <div class="grid gap-5 lg:grid-cols-2">
+                    <div class="h-72 space-y-4 rounded-2xl bg-[#8fb8e8] p-5">
+                        <div class="h-7 w-48 rounded-full bg-white/60"></div>
+                        <div class="h-24 rounded-xl bg-white/80"></div>
+                    </div>
+                    <div class="h-72 space-y-4 rounded-2xl bg-[#8fb8e8] p-5">
+                        <div class="h-7 w-56 rounded-full bg-white/60"></div>
+                        <div class="h-48 rounded-xl bg-white/80"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page">
+                @yield('content')
+            </div>
         </main>
     </div>
 @else
@@ -76,5 +149,23 @@
 <script>lucide.createIcons();</script>
 
 @stack('scripts')
+
+<script>
+    const showSkeleton = (path) => {
+        const target = path && document.querySelector(`[data-skeleton="${path}"]`);
+        document.querySelectorAll('[data-skeleton]').forEach(el => el.classList.toggle('hidden', el !== target));
+        document.getElementById('page')?.classList.toggle('hidden', !!target);
+    };
+
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('a[href]');
+        if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (a.target === '_blank' || a.hasAttribute('download') || a.getAttribute('href').startsWith('#')) return;
+        if (a.origin === location.origin) showSkeleton(a.pathname);
+    });
+
+    // tampilkan halaman lagi saat kembali dengan tombol Back
+    window.addEventListener('pageshow', () => showSkeleton(null));
+</script>
 </body>
 </html>
