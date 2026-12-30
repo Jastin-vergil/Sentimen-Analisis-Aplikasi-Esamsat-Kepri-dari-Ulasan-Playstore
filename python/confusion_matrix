@@ -1,0 +1,69 @@
+import os
+import joblib
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+
+# 1. Path otomatis ke folder tempat script ini berada
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(BASE_DIR, 'model_svm.joblib')
+DATA_PATH = os.path.join(BASE_DIR, 'data_training_model.csv')
+CM_PATH = os.path.join(BASE_DIR, 'confusion_matrix.png')
+
+# 2. Load model & dataset
+model = joblib.load(MODEL_PATH)
+df = pd.read_csv(DATA_PATH)
+
+# --- SESUAIKAN NAMA KOLOM DI SINI ---
+KOLOM_TEKS = 'ulasan_clean'       # ganti sesuai nama kolom ulasan di CSV kamu
+KOLOM_LABEL = 'label'     # ganti sesuai nama kolom sentimen di CSV kamu
+# ------------------------------------
+
+df = df.dropna(subset=[KOLOM_TEKS, KOLOM_LABEL])
+df[KOLOM_TEKS] = df[KOLOM_TEKS].astype(str).str.strip()
+df = df[df[KOLOM_TEKS] != '']
+
+X = df[KOLOM_TEKS]
+y = df[KOLOM_LABEL]
+
+# 3. Split data HARUS SAMA PERSIS dengan yang ada di modelML.py
+_, X_test, _, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# 4. Prediksi & evaluasi
+y_pred = model.predict(X_test)
+acc = accuracy_score(y_test, y_pred)
+
+print(f"Accuracy: {acc:.4f}\n")
+print("=== Classification Report ===")
+print(classification_report(y_test, y_pred))
+
+# 5. Hitung & tampilkan Confusion Matrix
+labels = list(model.classes_)
+cm = confusion_matrix(y_test, y_pred, labels=labels)
+
+print("=== Confusion Matrix ===")
+print("Urutan kelas:", labels)
+print(cm)
+
+# 6. Simpan heatmap sebagai gambar PNG
+plt.figure(figsize=(6, 5))
+sns.heatmap(
+    cm,
+    annot=True,
+    fmt='d',
+    cmap='Blues',
+    xticklabels=labels,
+    yticklabels=labels
+)
+plt.xlabel('Prediksi Model')
+plt.ylabel('Label Sebenarnya (Aktual)')
+plt.title(f'Confusion Matrix Model SVM (Akurasi {acc * 100:.1f}%)')
+plt.tight_layout()
+plt.savefig(CM_PATH, dpi=150)
+print(f"\nGambar tersimpan -> {CM_PATH}")
+plt.show()

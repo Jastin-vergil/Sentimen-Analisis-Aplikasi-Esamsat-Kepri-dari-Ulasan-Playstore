@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Review;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 class ReviewController extends Controller
@@ -12,7 +13,9 @@ class ReviewController extends Controller
 
     private const API = 'http://127.0.0.1:8001';
 
-    private const MARGIN_THRESHOLD = 0.9;
+    private const USE_GATE = false;
+
+    private const MARGIN_THRESHOLD = 0.25; // hanya aktif jika USE_GATE = true
 
     private function computeConfidence(array $item): ?float
     {
@@ -39,7 +42,7 @@ class ReviewController extends Controller
     {
         $res = Http::timeout(120)->post(self::API.'/predict', [
             'texts' => $texts,
-            'use_gate' => true,
+            'use_gate' => self::USE_GATE,
             'margin_threshold' => self::MARGIN_THRESHOLD,
             'neutral_max_score' => 0.0,
             'lowercase' => true,
@@ -60,6 +63,7 @@ class ReviewController extends Controller
             return [
                 'label' => in_array($label, ['positif', 'netral', 'negatif'], true) ? $label : 'netral',
                 'confidence' => $this->computeConfidence($item),
+                'clean_text' => isset($item['clean_text']) ? trim((string) $item['clean_text']) : null,
             ];
         }, $details);
     }
@@ -88,6 +92,7 @@ class ReviewController extends Controller
         return response()->json([
             'label' => $pred['label'],
             'confidence' => $pred['confidence'],
+            'clean_text' => $pred['clean_text'],
         ]);
     }
 
@@ -145,22 +150,25 @@ class ReviewController extends Controller
 
         $now = now();
         try {
-            foreach (array_chunk($items, 50) as $chunk) {
-                $preds = $this->predictBatch(array_column($chunk, 'text'));
-                $rows = [];
-                foreach ($chunk as $i => $it) {
-                    $rows[] = $it + [
-                        'user_id' => $request->user()->id,
-                        'model' => $request->model,
-                        'label' => $preds[$i]['label'] ?? 'netral',
-                        'confidence' => $preds[$i]['confidence'] ?? null,
-                        'status' => 'done',
-                        'created_at' => $now,
-                        'updated_at' => $now,
-                    ];
+            DB::transaction(function () use ($items, $request, $now) {
+                foreach (array_chunk($items, 50) as $chunk) {
+                    $preds = $this->predictBatch(array_column($chunk, 'text'));
+                    $rows = [];
+                    foreach ($chunk as $i => $it) {
+                        $rows[] = $it + [
+                            'user_id' => $request->user()->id,
+                            'model' => $request->model,
+                            'label' => $preds[$i]['label'] ?? 'netral',
+                            'confidence' => $preds[$i]['confidence'] ?? null,
+                            'clean_text' => $preds[$i]['clean_text'] ?? null,
+                            'status' => 'done',
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ];
+                    }
+                    Review::insert($rows);
                 }
-                Review::insert($rows);
-            }
+            });
         } catch (\Throwable $e) {
             return response()->json(['message' => 'API Python belum berjalan atau gagal merespons.'], 502);
         }
