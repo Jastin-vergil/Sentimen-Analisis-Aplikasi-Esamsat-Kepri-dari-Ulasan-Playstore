@@ -1,21 +1,20 @@
 import os
 import joblib
 import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics import accuracy_score, classification_report
 from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.svm import LinearSVC
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATASET_FILE = os.path.join(BASE_DIR, "data_training_model_merged.csv")
 MODEL_PATH = os.path.join(BASE_DIR, "model_svm.joblib")
-DATASET_FILE = os.path.join(BASE_DIR, "data_training_model.csv")
-CM_PATH = os.path.join(BASE_DIR, "confusion_matrix.png")
 
-# 1. Load model & dataset
-model = joblib.load(MODEL_PATH)
+# 1. Load dataset
 df = pd.read_csv(DATASET_FILE)
 
-# 2. Preprocessing & deduplikasi HARUS SAMA PERSIS dengan modelML.py
+# 2. Preprocessing & deduplikasi (HARUS SAMA PERSIS dengan skrip evaluasi)
 df["ulasan_clean"] = (
     df["ulasan"]
     .fillna("")
@@ -24,11 +23,17 @@ df["ulasan_clean"] = (
     .str.strip()
 )
 df["ulasan_lower"] = df["ulasan_clean"].str.lower()
-df = df[df["ulasan_clean"] != ""].copy()
+df["label"] = df["label"].astype(str).str.strip()
+
+df = df[(df["ulasan_clean"] != "") & (df["label"] != "nan")].copy()
 df = df.drop_duplicates(subset=["ulasan_lower"], keep="first").reset_index(drop=True)
 
+print(f"Total data bersih: {len(df)}")
+print("Distribusi label:")
+print(df["label"].value_counts(), "\n")
+
 # 3. Split stratified 80% Train, 20% Test (random_state=42)
-_, X_test, _, y_test = train_test_split(
+X_train, X_test, y_train, y_test = train_test_split(
     df["ulasan_clean"],
     df["label"],
     test_size=0.2,
@@ -36,34 +41,31 @@ _, X_test, _, y_test = train_test_split(
     stratify=df["label"],
 )
 
-# 4. Prediksi & evaluasi
-y_pred = model.predict(X_test)
-acc = accuracy_score(y_test, y_pred)
+# 4. Buat Pipeline TF-IDF + SVM
+model = Pipeline([
+    ("tfidf", TfidfVectorizer(
+        lowercase=True,
+        ngram_range=(1, 2),   # unigram & bigram
+        min_df=2,             # abaikan kata yang hanya muncul 1 kali
+        sublinear_tf=True,    # skala logaritmik agar kata dominan tidak terlalu mendikte
+    )),
+    ("svm", LinearSVC(
+        C=1.0,
+        dual="auto",          # otomatis memilih solver primal/dual terbaik
+        class_weight="balanced",  # aman jika jumlah label tidak seimbang
+        random_state=42,
+    )),
+])
 
-print(f"Accuracy: {acc:.4f}\n")
+# 5. Training model (fit hanya pada X_train untuk mencegah data leakage)
+model.fit(X_train, y_train)
+
+# 6. Evaluasi singkat
+y_pred = model.predict(X_test)
+print(f"Accuracy: {accuracy_score(y_test, y_pred):.4f}\n")
 print("=== Classification Report ===")
 print(classification_report(y_test, y_pred, digits=2, zero_division=0))
 
-labels = list(model.classes_)
-cm = confusion_matrix(y_test, y_pred, labels=labels)
-print("Urutan kelas:", labels)
-print("=== Confusion Matrix ===")
-print(cm)
-
-# 5. Simpan gambar heatmap PNG
-plt.figure(figsize=(6, 5))
-sns.heatmap(
-    cm,
-    annot=True,
-    fmt="d",
-    cmap="Blues",
-    xticklabels=labels,
-    yticklabels=labels,
-)
-plt.xlabel("Prediksi Model")
-plt.ylabel("Label Sebenarnya (Aktual)")
-plt.title(f"Confusion Matrix Model SVM (Akurasi {acc * 100:.1f}%)")
-plt.tight_layout()
-plt.savefig(CM_PATH, dpi=150)
-print(f"\nGambar tersimpan -> {CM_PATH}")
-plt.show()
+# 7. Simpan model
+joblib.dump(model, MODEL_PATH)
+print(f"Model tersimpan -> {MODEL_PATH}")

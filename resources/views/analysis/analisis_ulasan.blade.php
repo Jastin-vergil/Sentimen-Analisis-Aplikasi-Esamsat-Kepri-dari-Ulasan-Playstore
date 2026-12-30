@@ -48,7 +48,6 @@
                     </button>
                 </div>
             </section>
-
         </div>
 
         {{-- Kolom kanan: hasil --}}
@@ -83,10 +82,17 @@
             </div>`);
         const post = (url, body, json = true) => fetch(url, {
             method: 'POST',
-            headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json', ...(json ? { 'Content-Type': 'application/json' } : {}) },
+            headers: {
+                'X-CSRF-TOKEN': token,
+                'Accept': 'application/json',
+                ...(json ? { 'Content-Type': 'application/json' } : {})
+            },
             body: json ? JSON.stringify(body) : body
         });
-        const busy = b => { $('go').disabled = $('csv').disabled = b; $('mic').disabled = b || !SR; };
+        const busy = b => {
+            $('go').disabled = $('csv').disabled = b;
+            $('mic').disabled = b || !SR;
+        };
 
         // Penghitung karakter
         $('text').addEventListener('input', () => $('count').textContent = $('text').value.length);
@@ -146,7 +152,8 @@
         $('go').onclick = async () => {
             const text = $('text').value.trim();
             if (text.length < 5) return center('!', 'Terjadi kesalahan', 'Tulis minimal 5 karakter ulasan.');
-            busy(true); loading('Sedang menganalisis ulasan...');
+            busy(true);
+            loading('Sedang menganalisis ulasan...');
             try {
                 const r = await post('{{ route('analysis.store') }}', { text, model: $('model').value });
                 const s = await r.json();
@@ -175,11 +182,10 @@
             } catch (e) {
                 console.error(e);
                 center('!', 'Terjadi kesalahan', 'Koneksi ke server terputus. Pastikan server Laravel dan API Python (port 5001) berjalan.');
-            } finally { busy(false); }
+            } finally {
+                busy(false);
+            }
         };
 
-        // ===== Unggah CSV (disimpan) =====
-        $('csv').onclick = () => $('file').click();
- 
     </script>
 @endpush
